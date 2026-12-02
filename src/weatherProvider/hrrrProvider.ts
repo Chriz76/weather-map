@@ -29,7 +29,7 @@ export const hrrrProvider = {
     // costs payload but never adds columns; a run older than the buffer only shortens the head.
     // The 20 h horizon covers the pipeline's 18 h run window with margin and uses the same margin
     // for the hourly weather container.
-    const url = `https://api.open-meteo.com/v1/gfs?latitude=${latlng.lat}&longitude=${latlng.lng}&minutely_15=wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=weather_code,is_day&models=ncep_rrfs_seamless&forecast_minutely_15=80&past_minutely_15=24&past_hours=6&forecast_hours=20&timeformat=unixtime&wind_speed_unit=kn&cell_selection=nearest&${CACHE_BUSTER}`;
+    const url = `https://api.open-meteo.com/v1/gfs?latitude=${latlng.lat}&longitude=${latlng.lng}&minutely_15=wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=weather_code,is_day&models=gfs_hrrr&forecast_minutely_15=80&past_minutely_15=24&past_hours=6&forecast_hours=20&timeformat=unixtime&wind_speed_unit=kn&cell_selection=nearest&${CACHE_BUSTER}`;
 
     const res = await fetch(url, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`Open-Meteo request failed (${res.status})`);
