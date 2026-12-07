@@ -3,10 +3,15 @@
 .logo-view {
     /* Opaque background for the logo control */
     background: #ffffff; /* fully opaque white */
-    /* Gleichmäßiges Padding oben und unten für perfekte vertikale Zentrierung */
-    padding: 4px 7px; /* top/bottom right/left */
+    /* Asymmetric by design: the logo needs more optical margin to the rounded corner than the
+       button block does on the opposite side. */
+    padding: 4px 6px 4px 7px;
     border-radius: 8px;
     box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+    /* Fixed height: the header keeps the same 48 px rhythm as the surrounding controls,
+       while the model rows stay compact at 19 px. */
+    box-sizing: border-box;
+    min-height: 48px;
 }
 
 /* Prevent the link from showing blue/underlined styling and keep the layout compact */
@@ -29,26 +34,26 @@
 
 .logo-view__container {
     display: flex;
-    /* Sichere vertikale Zentrierung zwischen Icon und Text-Box */
+    /* Air between the logo and the model grid, so the icon does not touch the buttons */
     align-items: center;
-    gap: 8px;
+    gap: 7px;
 }
 
-/* Make the SVG icon match the combined height of the two text lines */
+/* Make the SVG icon match the height of the two-line text block */
 .logo-view__icon {
     width: auto;
-    height: 30px; /* Slightly smaller so the overall control sits lower */
+    height: 34px; /* Fills the 48 px control minus its padding */
     display: block;
-    align-self: center; /* Garantiert die Zentrierung des SVG-Icons */
+    align-self: center; /* Keeps the SVG vertically centred in the flex row */
 }
 
 .logo-view__text-box {
     display: flex;
     flex-direction: column;
     /* Remove fixed height so the content can size naturally */
-    gap: 3px; /* Kept from the single-toggle layout so the control height stays valid for the legend offset */
+    gap: 3px;
     padding-bottom: 0px;
-    align-items: flex-start; /* Keep the group row only as wide as its content */
+    align-items: flex-start; /* Keep the model grid only as wide as its content */
 }
 
 .logo-view__title {
@@ -60,63 +65,72 @@
     letter-spacing: -0.3px;
 }
 
-/* Model areas side by side: Europe (D2/Arome) and USA (HRRR). The gap is the only separator,
-   because a visible divider would suggest a third, equal option instead of two regions. */
-.logo-view__groups {
-    display: flex;
-    align-items: flex-start;
+/* Model selector: one fused control per region. Europe is an L-shaped block - AROME and D2 side
+   by side, KNMI as a full-width bar underneath - and the CONUS models form a stacked block.
+   The outer grid keeps both blocks at the same height and sizes each column from its content.
+   The wider gap between the blocks separates the two model areas; the rows inside each block
+   stay fused. */
+.logo-view__models {
+    display: grid;
+    grid-template-columns: max-content max-content;
     gap: 8px;
+    align-items: stretch;
+    justify-content: start;
 }
 
-/* One region: its toggle plus the caption underneath. */
-.logo-view__group {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px; /* Same spacing the toggle/subtitle pair used, so the control keeps its height */
-}
-
-/* Region caption; present regardless of the active provider. */
-.logo-view__group-label {
-    font-size: 9.5px;
-    line-height: 10px;
-    margin: 0;
-    color: #111827; /* Black text */
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-
-/* Toggle buttons for switching providers */
-.logo-view__toggle {
-    display: inline-flex;
-    gap: 0;
-    margin: 0;
-    align-items: center;
-    border: 1px solid #1f2937; /* Darker gray border around both buttons */
+/* A region draws the frame; its buttons share it, so only inner separators exist. */
+.logo-view__region {
+    display: grid;
+    border: 1px solid #1f2937;
     background: #ffffff;
     border-radius: 4px; /* Match slider/nav button rounding */
-    overflow: hidden; /* Ensure rounded corners apply to children */
-    align-self: center; /* Shrink to content and stay centred above the group caption */
+    overflow: hidden; /* Clip the buttons to the rounded corners */
+    /* Size rows from their content instead of stretching them: the two regions then keep
+       identical row heights and their separators sit on the same line. */
+    align-content: start;
 }
+
+.logo-view__region--europe {
+    grid-template-columns: auto auto;
+}
+
+/* Equal stacked rows, so HRRR/RRFS line up with the AROME/D2 row of the Europe block. */
+.logo-view__region--usa {
+    grid-template-columns: auto auto;
+}
+
+/* Inner separator between the two models of the top row; the wide bar underneath draws its own
+   top edge. */
+.logo-view__region > .logo-view__toggle-btn:first-child { border-right: 1px solid #1f2937; }
 
 .logo-view__toggle-btn {
     border: 0;
-    padding: 3px 8px 2px 8px; /* Leicht verschobener vertikaler Padding zum Ausgleich der Font-Baseline */
+    /* Horizontal padding only; the row height carries the vertical air and keeps the label
+       centred in the 19 px box. */
+    padding: 2px 8px 1px 8px;
     background: transparent;
     color: #6B7280; /* Inactive: gray */
     font-weight: 700;
     font-size: 13px;
     cursor: pointer;
     line-height: 1;
-    flex: 1 1 auto; /* Make both buttons equal width */
     text-align: center;
     min-width: 60px; /* Ensure a reasonable tappable width */
+    box-sizing: border-box;
+    /* Fixed row height: fractional stretch would move the separators of the two regions apart
+       by a sub-pixel and make RRFS/NBM look shifted against the row above them. */
+    height: 19px;
 
-    /* Flexbox für exakte vertikale und horizontale Zentrierung */
+    /* Centre the label in the grid cell */
     display: inline-flex;
     align-items: center;
     justify-content: center;
+}
+
+/* KNMI spans the whole Europe block and is fused to the AROME/D2 pair above it. */
+.logo-view__toggle-btn--wide {
+    grid-column: 1 / -1;
+    border-top: 1px solid #1f2937;
 }
 
 .logo-view__toggle-btn--active {
@@ -124,9 +138,38 @@
     background: var(--weather-map-accent-blue-light); /* Lighter logo-blue background for the active button */
 }
 
-/* Separator between the provider buttons: same colour as the frame, so the group reads as one control. */
-.logo-view__toggle-btn:not(:last-child) { border-right: 1px solid #1f2937; }
-
 .logo-view__toggle-btn:focus {
     outline: 2px solid rgba(var(--weather-map-accent-blue-rgb), 0.12);
+}
+
+/* Preview buttons without a registered provider: keep the regular look, but no pointer affordance. */
+.logo-view__toggle-btn:disabled {
+    cursor: default;
+}
+
+/* Phones: the buttons give up their minimum width and a little side padding, so the five labels
+   still fit next to the zoom control without dropping the logo. Must stay after the base rule. */
+@media (max-width: 400px) {
+    .logo-view__toggle-btn {
+        min-width: 0;
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+}
+
+/* Only the narrowest viewports lose the icon: at or below 360 px the header would get within a
+   few pixels of the zoom control even with the trimmed buttons (the logo link stays in the page
+   footer). Larger phones such as the 375 px iPhone SE keep it. */
+@media (max-width: 360px) {
+    .logo-view__icon {
+        display: none;
+    }
+}
+
+/* Below the narrowest phones (Fold cover screens) the two regions stack: side by side they can no
+   longer clear the zoom control. The header gets taller, which `legend-view.css` accounts for. */
+@media (max-width: 300px) {
+    .logo-view__models {
+        grid-template-columns: max-content;
+    }
 }

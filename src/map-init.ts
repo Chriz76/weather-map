@@ -29,7 +29,7 @@ export function initMap(): { map: Leaflet.Map | null; windOverlay: Leaflet.Image
     // Nothing stored means a first visit: fit the whole model area instead of a fixed centre, so
     // the user sees which region the active provider covers (see the `fitBounds` call below).
     const isFirstVisit = !storage.hasMapState();
-    const savedState = activeProviderCfg && !geoBounds.isWithinBounds(activeProviderCfg.imageBounds, {
+    const savedState = activeProviderCfg && !geoBounds.isWithinBounds(activeProviderCfg.modelBounds, {
         lat: storedState.lat,
         lng: storedState.lng
     })
@@ -65,7 +65,7 @@ export function initMap(): { map: Leaflet.Map | null; windOverlay: Leaflet.Image
     // First visit: show the complete model area of the active provider.
     if (isFirstVisit && activeProviderCfg) {
         mapInstance.invalidateSize();
-        mapInstance.fitBounds(activeProviderCfg.imageBounds, { padding: [16, 16] });
+        mapInstance.fitBounds(activeProviderCfg.modelBounds, { padding: [16, 16] });
     }
 
     // Add zoom controls manually at top-right
@@ -132,7 +132,7 @@ export function initMap(): { map: Leaflet.Map | null; windOverlay: Leaflet.Image
     // pyramid have no image to show here, so the overlay instance stays null for them.
     const providerCfg = providers[weatherProviderModel.getActiveProviderId()];
     if (providerCfg?.windOverlay === 'raster') {
-        windOverlayInstance = L.imageOverlay('', providerCfg.imageBounds, {
+        windOverlayInstance = L.imageOverlay('', providerCfg.modelBounds, {
             opacity: 0.65,
             zIndex: 10
         }).addTo(mapInstance);

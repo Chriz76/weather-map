@@ -11,6 +11,15 @@ import { logger } from '../utils/logger';
 let overlayInstance: LeafletDeckOverlay | null = null;
 
 /**
+ * Whether this view currently owns arrow layers.
+ *
+ * Only the raster providers publish the PMTiles archive this view draws. For a tile provider
+ * (`windOverlay: 'tiles'`) the timestamp events still arrive - every timeline move and every
+ * index poll - so clearing unconditionally would re-log the same stand-down on each of them.
+ */
+let hasArrowLayers = false;
+
+/**
  * Uniform scale applied to the arrow icon. Values below 1 shrink the arrows
  * proportionally (length and stroke thickness together) without touching the
  * speed-based size curve in `getSize`.
@@ -39,8 +48,9 @@ function isWebGL2Supported(): boolean {
  * @param reason Short description used for diagnostic logging.
  */
 function clearArrows(reason: string): void {
-  if (!overlayInstance) return;
+  if (!overlayInstance || !hasArrowLayers) return;
   logger.debug('[windArrowOverlayView] clearing arrow layers', { reason });
+  hasArrowLayers = false;
   try {
     overlayInstance.setLayers([]);
   } catch {
@@ -208,5 +218,6 @@ export const windArrowOverlayView: IWindArrowOverlayView = {
 
     const tileLayer = createTileLayer(pmUrl);
     overlayInstance.setLayers([tileLayer]);
+    hasArrowLayers = true;
   }
 };

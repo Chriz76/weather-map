@@ -2,7 +2,7 @@ import * as timeUtils from '../utils/time';
 import { logger } from '../utils/logger';
 import { providers as providerConfig } from '../config';
 import { HRRR } from '../weatherProvider/providerIds';
-import type { ForecastItem, IndexData, LatLng, ModelCell, PointForecast, TileCoverage, TileFormatInfo, TilePyramidInfo } from '../types';
+import type { ForecastItem, IndexData, LatLng, ModelCell, PointForecast, TileBounds, TileCoverage, TileFormatInfo, TilePyramidInfo } from '../types';
 
 type ProviderState = {
   availableTimestamps: string[];
@@ -16,6 +16,13 @@ type ProviderState = {
   windPyramid: TilePyramidInfo | null;
   /** Tile payload encoding of the index (`format` block). */
   windTileFormat: TileFormatInfo | null;
+  /**
+   * Model area of the index (`bounds` block).
+   *
+   * Its south-west corner is the lattice anchor of the pyramid (see `windTileOverlayView`), so it
+   * is kept as part of the tile metadata and never as a config value.
+   */
+  windTileBounds: TileBounds | null;
   lastIndexSync: Date | null;
   locationContext: { latLng: LatLng } | null;
   windData: { speed: number | null; gust: number | null; direction: number | null } | null;
@@ -47,6 +54,7 @@ function createProviderState(): ProviderState {
     windTileCoverage: null,
     windPyramid: null,
     windTileFormat: null,
+    windTileBounds: null,
     lastIndexSync: null,
     locationContext: null,
     windData: null,
@@ -141,6 +149,8 @@ export class WeatherProviderModel extends EventTarget {
   get windTileCoverage(): TileCoverage | null { return this._getActiveModel().windTileCoverage; }
   get windPyramid(): TilePyramidInfo | null { return this._getActiveModel().windPyramid; }
   get windTileFormat(): TileFormatInfo | null { return this._getActiveModel().windTileFormat; }
+  /** Model area of the active run; its south-west corner anchors the arrow lattice. */
+  get windTileBounds(): TileBounds | null { return this._getActiveModel().windTileBounds; }
   get windData(): ProviderState['windData'] { return this._getActiveModel().windData; }
   get windSpeed(): number | null { return this._getActiveModel().windData?.speed ?? null; }
   get windDirection(): number | null { return this._getActiveModel().windData?.direction ?? null; }
@@ -272,6 +282,7 @@ export class WeatherProviderModel extends EventTarget {
     this._getActiveModel().windTileCoverage = indexData.coverage ?? null;
     this._getActiveModel().windPyramid = indexData.pyramid ?? null;
     this._getActiveModel().windTileFormat = indexData.format ?? null;
+    this._getActiveModel().windTileBounds = indexData.bounds ?? null;
     this.setIndexLoadError(null);
 
     this._setWindDataForActiveTimestamp();

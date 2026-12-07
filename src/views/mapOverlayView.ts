@@ -64,7 +64,7 @@ function ensureOverlay(): void {
   const cfg = providers[weatherProviderModel.getActiveProviderId()];
   if (cfg?.windOverlay !== 'raster') return;
 
-  windOverlayInstance = L.imageOverlay('', cfg.imageBounds, { opacity: 0.65, zIndex: 10 });
+  windOverlayInstance = L.imageOverlay('', cfg.modelBounds, { opacity: 0.65, zIndex: 10 });
 }
 
 export function registerMapOverlayView(map: LeafletMap, overlay: WindOverlayLike | null): void {
@@ -99,8 +99,8 @@ export function registerMapOverlayView(map: LeafletMap, overlay: WindOverlayLike
     ensureOverlay();
 
     const providerCfg = providers[weatherProviderModel.getActiveProviderId()];
-    if (providerCfg?.imageBounds) {
-      syncOverlayBounds(providerCfg.imageBounds);
+    if (providerCfg?.modelBounds) {
+      syncOverlayBounds(providerCfg.modelBounds);
     }
 
     if (windOverlayInstance && typeof windOverlayInstance.setUrl === 'function') {

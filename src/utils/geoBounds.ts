@@ -12,7 +12,7 @@ import type { LatLngBoundsExpression } from 'leaflet';
  *
  * The areas do not overlap (Europe vs. CONUS), so a view left in the previous provider's area
  * would show an empty map after a switch.
- * @param bounds `imageBounds` of the provider.
+ * @param bounds `modelBounds` of the provider.
  * @param point Map centre or any other position.
  */
 export function isWithinBounds(bounds: LatLngBoundsExpression, point: { lat: number; lng: number }): boolean {

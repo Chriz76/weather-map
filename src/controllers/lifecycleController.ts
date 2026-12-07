@@ -155,7 +155,7 @@ function registerLifecycleListeners() {
     // such a selection up front so its popup closes before the fly-by; a point that lies inside
     // the new area is kept and simply refreshed by the sync below.
     const selectedPoint = weatherProviderModel.lastClickedLatLng;
-    if (switchedCfg && selectedPoint && !geoBounds.isWithinBounds(switchedCfg.imageBounds, selectedPoint)) {
+    if (switchedCfg && selectedPoint && !geoBounds.isWithinBounds(switchedCfg.modelBounds, selectedPoint)) {
       logger.debug('Provider switch dropped a selected point outside the new model area', {
         providerId,
         point: selectedPoint
@@ -168,7 +168,7 @@ function registerLifecycleListeners() {
     // The model areas do not overlap (Europe vs. CONUS), so a view left in the previous
     // provider's area would show an empty map. Move to the new provider's default view, but only
     // when the current centre is outside its coverage - an intentional position is kept.
-    if (appMap && switchedCfg && !geoBounds.isWithinBounds(switchedCfg.imageBounds, appMap.getCenter())) {
+    if (appMap && switchedCfg && !geoBounds.isWithinBounds(switchedCfg.modelBounds, appMap.getCenter())) {
       const target = switchedCfg.defaultView;
 
       logger.debug('Provider switch moved the map into the provider area', {

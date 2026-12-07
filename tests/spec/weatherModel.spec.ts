@@ -55,6 +55,24 @@ describe('WeatherProviderModel', () => {
         expect(weatherProviderModel.modelCurrentHour).toBe('12');
     });
 
+    it('should keep the index bounds as the grid anchor and drop them on a run without bounds', () => {
+        const bounds = { west: -134.096114, south: 21.138, east: -60.918, north: 52.615565 };
+
+        weatherProviderModel.setIndexMetadata({
+            available_timestamps: ['20990706_12'],
+            bounds,
+            pyramid: { max_zoom: 7, resolution_deg: 0.025 },
+            format: { id: 'hrrr-wind-int16-delta', scale: 0.05 }
+        });
+
+        expect(weatherProviderModel.windTileBounds).toEqual(bounds);
+
+        // The bounds are part of the run, not of the provider: a run without them must not keep
+        // the previous run's anchor.
+        weatherProviderModel.setIndexMetadata({ available_timestamps: ['20990706_15'] });
+        expect(weatherProviderModel.windTileBounds).toBeNull();
+    });
+
     it('should store point data and expose the forecast of the active timestamp', () => {
         weatherProviderModel.setIndexMetadata({ available_timestamps: ['20260706_12', '20260706_15'], generated_at: null, current_hour: null });
 

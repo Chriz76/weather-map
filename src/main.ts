@@ -52,7 +52,7 @@ if (regionProviderId) {
 }
 
 // --- 1. INITIALISIERUNG ---
-// Restore previously selected provider (before map init so imageBounds are correct)
+// Restore previously selected provider (before map init so modelBounds are correct)
 if (initialProviderId !== weatherProviderModel.getActiveProviderId()) {
     weatherProviderModel.setActiveProvider(initialProviderId);
 }

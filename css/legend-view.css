@@ -8,8 +8,16 @@
     /* Slightly reduced left/right padding; keep no top padding and small bottom padding */
     padding: 0 4px 6px 4px;
     width: fit-content;
-    margin-top: 48px;
+    /* Clears the logo control above (two model rows since the KNMI/NBM preview). */
+    margin-top: 50px;
     box-sizing: border-box;
+}
+
+/* The logo control stacks its two region blocks on these very narrow viewports, so it is taller. */
+@media (max-width: 300px) {
+    .legend-view {
+        margin-top: 100px;
+    }
 }
 
 .legend-view__title {

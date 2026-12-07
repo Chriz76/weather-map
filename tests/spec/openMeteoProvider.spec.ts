@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { providers } from '../../src/config';
 import { openMeteoProvider } from '../../src/weatherProvider/openMeteoProvider';
-import { AROME, D2, HRRR, RRFS } from '../../src/weatherProvider/providerIds';
+import { AROME, D2, HRRR, RRFS, KNMI } from '../../src/weatherProvider/providerIds';
 
 const T0 = 1794150900;
 
@@ -15,6 +15,7 @@ const D2_CONFIG = providers[D2]!;
 const AROME_CONFIG = providers[AROME]!;
 const HRRR_CONFIG = providers[HRRR]!;
 const RRFS_CONFIG = providers[RRFS]!;
+const KNMI_CONFIG = providers[KNMI]!;
 
 /** Model key (`YYYYMMDD_HHmm`) the reader must derive from a unix timestamp. */
 function modelKey(seconds: number): string {
@@ -145,6 +146,33 @@ describe('openMeteoProvider fetchForecast', () => {
     expect(url).toContain('hourly=weather_code,is_day');
     expect(url).toContain('forecast_minutely_15=80');
     expect(url).toContain('past_minutely_15=24');
+  });
+
+  it('requests KNMI HARMONIE-AROME from the Europe hourly container', async () => {
+    const fetchMock = mockFetch({
+      latitude: 52.29,
+      longitude: 4.73,
+      hourly: {
+        time: [T0],
+        wind_speed_10m: [18],
+        wind_gusts_10m: [26],
+        wind_direction_10m: [245],
+        weather_code: [61],
+        is_day: [1]
+      }
+    });
+
+    const forecast = await openMeteoProvider.fetchForecast({ lat: 52.3, lng: 4.75 }, KNMI_CONFIG);
+
+    expect(forecast!.items[0]).toMatchObject({ wind: 18, gust: 26, direction: 245, weatherCode: 61, isDay: true });
+
+    const url = String(fetchMock.mock.calls[0]?.[0]);
+    expect(url).toContain('https://api.open-meteo.com/v1/forecast?');
+    expect(url).toContain('models=knmi_harmonie_arome_europe');
+    expect(url).toContain('hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code,is_day');
+    expect(url).not.toContain('minutely_15');
+    expect(url).toContain('forecast_hours=30');
+    expect(url).toContain('past_hours=6');
   });
 
   it('throws when Open-Meteo answers with an error status', async () => {

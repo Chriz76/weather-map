@@ -1,4 +1,4 @@
-import { D2, AROME, HRRR, RRFS } from './weatherProvider/providerIds.ts';
+import { D2, AROME, HRRR, RRFS, KNMI } from './weatherProvider/providerIds.ts';
 import type * as Leaflet from 'leaflet';
 
 export const EXPECTED_API_VERSION = "1.1.0"; // Deine gewünschte Version
@@ -44,7 +44,16 @@ export type PointRequestConfig = {
 
 export type ProviderConfig = {
   baseUrl: string;
-  imageBounds: Leaflet.LatLngBoundsExpression;
+  /**
+   * Geographic extent of the provider's model area.
+   *
+   * Read by every provider for navigation and selection: the first-visit fit, the validation of
+   * a stored view, the move on a provider switch and the check that drops a selected point which
+   * lies outside the new area. `raster` providers additionally use it as the edges of their
+   * `<timestamp>Z.webp` image. `tiles` providers do NOT derive anything from it - their lattice
+   * anchor comes from `index.json#bounds` (see `windTileOverlayView.getGridAnchor`).
+   */
+  modelBounds: Leaflet.LatLngBoundsExpression;
   /** Data source of the point forecast; every current provider uses Open-Meteo. */
   point: PointRequestConfig;
   /**
@@ -81,7 +90,7 @@ export type ProviderConfig = {
 export const providers: Record<string, ProviderConfig> = {
   [D2]: {
     baseUrl: "https://chriz76.github.io/icond2ruc-data/",
-    imageBounds: [
+    modelBounds: [
       [43.0440, -4.1616],
       [58.1647, 20.5444]
     ],
@@ -102,7 +111,7 @@ export const providers: Record<string, ProviderConfig> = {
   },
   [AROME]: {
     baseUrl: "https://chriz76.github.io/weather-data/",
-    imageBounds: [
+    modelBounds: [
       [37.5, -12.0],
       [55.4, 16.0]
     ],
@@ -120,12 +129,38 @@ export const providers: Record<string, ProviderConfig> = {
       window: { forecastDays: 4, forecastHours: 31, pastHours: 2, nativeResolution: true }
     }
   },
+  [KNMI]: {
+    // KNMI HARMONIE-AROME Europe (5.5 km), hourly runs to about +28 h. Same tile payload format
+    // as HRRR/RRFS (`hrrr-wind-int16-delta`), so only the pyramid geometry differs: 0.05 deg and
+    // max_zoom 6 instead of 0.025 deg and 7, which keeps the node count per tile identical.
+    baseUrl: "https://knmi-europe.b-cdn.net/",
+    // Same window as `bounds` of the index, which spans the model area from the Atlantic to the
+    // western Ukraine.
+    modelBounds: [
+      [37.741558709543064, -42.07523973739734],
+      [69.55000042408173, 38.75702000000001]
+    ],
+    // Centre of the model area (North Sea), see `providers[D2].defaultView`.
+    defaultView: { lat: 53.646, lng: -1.659, zoom: 3 },
+    windOverlay: "tiles",
+    // Bright Sky only covers DWD stations in Europe, which is exactly this area.
+    hasWindMeasurements: true,
+    // HARMONIE-AROME publishes wind and weather hourly, so one hourly container is enough. The
+    // six hours back let the table start at the run's first frame: the index begins at the run
+    // hour, while the tiles are published about an hour later.
+    point: {
+      endpoint: "https://api.open-meteo.com/v1/forecast",
+      model: "knmi_harmonie_arome_europe",
+      windContainer: "hourly",
+      window: { forecastHours: 30, pastHours: 2 }
+    }
+  },
   [HRRR]: {
     // NOAA HRRR (CONUS only). Origin of both the `index.json` and the tile pyramid its `tiles_url`
     // points at, so the timestamps of the index are exactly the ones the pyramid serves.
     baseUrl: "https://hrrr.b-cdn.net/",
     // Same window as `bounds` of the index: point forecast and tiles cover the same area.
-    imageBounds: [
+    modelBounds: [
       [21.138, -134.096114],
       [52.615565, -60.918]
     ],
@@ -154,7 +189,7 @@ export const providers: Record<string, ProviderConfig> = {
     // NOAA RRFS (CONUS only), the successor to HRRR/RAP/NAM. Same window as HRRR, so both US
     // models cover the same spots and the tile geometry (0.025 deg, max_zoom 7) is unchanged.
     baseUrl: "https://rrfs.b-cdn.net/",
-    imageBounds: [
+    modelBounds: [
       [21.138, -134.096114],
       [52.615565, -60.918]
     ],

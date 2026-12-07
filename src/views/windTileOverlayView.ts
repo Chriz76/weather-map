@@ -8,7 +8,6 @@ import type { Device, Texture } from '@luma.gl/core';
 import type { ShaderModule } from '@luma.gl/shadertools';
 import type { Map as LeafletMap } from 'leaflet';
 import { LeafletDeckOverlay } from '../utils/leafletDeckOverlay';
-import type { ProviderConfig } from '../config';
 import { providers } from '../config';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import * as windTileService from '../services/windTileService';
@@ -89,20 +88,17 @@ const ARROW_ICON_URL = `data:image/svg+xml;utf8,${encodeURIComponent(`
 const ARROW_ICON_MAPPING = { arrow: { x: 0, y: 0, width: 40, height: 80, mask: false } };
 
 /**
- * South-west corner of the provider's model area, i.e. the lattice anchor of its pyramid.
+ * Lattice anchor of the active pyramid: south-west corner of the index `bounds` block.
  *
- * Every archive node sits at `anchor + k * delta`, so the arrow phase has to be derived from it;
- * a per-tile phase would jump at tile borders.
- * @param cfg Active provider config.
- * @returns Anchor in degrees, or 0/0 when the config has no usable bounds.
+ * Deliberately taken from the index only, with no config fallback: the tile document and its
+ * bounds come from the same run, so a bounds mismatch is visible instead of hiding behind a
+ * duplicated config value. Every archive node sits at `anchor + k * delta`, so the arrow phase
+ * has to be derived from it; a per-tile phase would jump at tile borders.
+ * @returns Anchor in degrees, or null when the index publishes no bounds.
  */
-function getGridAnchor(cfg: ProviderConfig): windTileService.WindGridAnchor {
-  const bounds = cfg.imageBounds;
-  const southWest = Array.isArray(bounds) ? bounds[0] : null;
-  if (Array.isArray(southWest) && typeof southWest[0] === 'number' && typeof southWest[1] === 'number') {
-    return { lat: southWest[1], lng: southWest[0] };
-  }
-  return { lat: 0, lng: 0 };
+function getGridAnchor(): windTileService.WindGridAnchor | null {
+  const bounds = weatherProviderModel.windTileBounds;
+  return bounds ? { lng: bounds.west, lat: bounds.south } : null;
 }
 
 /** Removes the current tiles so nothing of the previous provider or timestamp stays visible. */
@@ -654,6 +650,15 @@ function applyActiveTiles(): void {
     return;
   }
 
+  // The index owns the grid anchor; without its `bounds` block there is nothing to align to.
+  const anchor = getGridAnchor();
+  if (!anchor) {
+    logger.warn('[windTileOverlayView] index publishes no bounds - wind tiles disabled');
+    appliedTilesetKey = null;
+    clearLayers('index has no bounds for the grid anchor');
+    return;
+  }
+
   const urlTemplate = tilePyramid.buildTileUrlTemplate(
     cfg.baseUrl,
     template,
@@ -675,7 +680,7 @@ function applyActiveTiles(): void {
       archiveMaxZoom,
       weatherProviderModel.windTileCoverage,
       tileFormat,
-      getGridAnchor(cfg)
+      anchor
     )
   ]);
   appliedTilesetKey = tilesetKey;

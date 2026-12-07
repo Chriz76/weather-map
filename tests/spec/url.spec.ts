@@ -28,6 +28,9 @@ describe('parseUrlParams (smoke)', () => {
     expect(parseUrlParams().providerId).toBe('rrfs');
 
     (globalThis as any).window = { location: { search: '?model=knmi', pathname: '/', hash: '' } };
+    expect(parseUrlParams().providerId).toBe('knmi');
+
+    (globalThis as any).window = { location: { search: '?model=nbm', pathname: '/', hash: '' } };
     expect(parseUrlParams().providerId).toBeNull();
   });
 });
