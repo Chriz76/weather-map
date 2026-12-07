@@ -28,7 +28,6 @@ import { registerLoadingView } from './views/loadingSpinnerView';
 import { registerNotificationView } from './views/notificationView';
 import { registerToastView } from './views/toastView';
 import { specialDataView } from './views/specialDataView';
-import { D2, AROME } from './weatherProvider/providerIds';
 import { parseUrlParams, cleanUrlHistory, normalizeProviderId } from './utils/url';
 import * as regionUtils from './utils/region';
 import { logger } from './utils/logger';

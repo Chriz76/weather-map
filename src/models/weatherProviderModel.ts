@@ -1,6 +1,7 @@
 import * as timeUtils from '../utils/time';
 import { logger } from '../utils/logger';
-import { D2, AROME, HRRR } from '../weatherProvider/providerIds';
+import { providers as providerConfig } from '../config';
+import { HRRR } from '../weatherProvider/providerIds';
 import type { ForecastItem, IndexData, LatLng, ModelCell, PointForecast, TileCoverage, TileFormatInfo, TilePyramidInfo } from '../types';
 
 type ProviderState = {
@@ -29,6 +30,37 @@ type ProviderState = {
   activeTimestampIndex: number;
 };
 
+/**
+ * Fresh state of one provider.
+ *
+ * Every registered provider gets its own object, so timestamps, errors and the point forecast of
+ * one model can never leak into another. The list of providers is derived from
+ * `config.providers`, so adding a model to the config adds its state here automatically.
+ * @returns A fully initialised, independent provider state.
+ */
+function createProviderState(): ProviderState {
+  return {
+    availableTimestamps: [],
+    modelGeneratedAt: null,
+    modelCurrentHour: null,
+    windTilesUrlTemplate: null,
+    windTileCoverage: null,
+    windPyramid: null,
+    windTileFormat: null,
+    lastIndexSync: null,
+    locationContext: null,
+    windData: null,
+    forecast: null,
+    modelCell: null,
+    indexLoadError: null,
+    overlayLoadError: null,
+    pointDataLoadError: null,
+    apiMismatchError: null,
+    startupError: null,
+    activeTimestampIndex: 0
+  };
+}
+
 export class WeatherProviderModel extends EventTarget {
   private providerModels: Record<string, ProviderState>;
   private activeProviderId: string;
@@ -36,68 +68,9 @@ export class WeatherProviderModel extends EventTarget {
 
   constructor() {
     super();
-    this.providerModels = {
-      [D2]: {
-        availableTimestamps: [],
-        modelGeneratedAt: null,
-        modelCurrentHour: null,
-        windTilesUrlTemplate: null,
-        windTileCoverage: null,
-        windPyramid: null,
-        windTileFormat: null,
-        lastIndexSync: null,
-        locationContext: null,
-        windData: null,
-        forecast: null,
-        modelCell: null,
-        indexLoadError: null,
-        overlayLoadError: null,
-        pointDataLoadError: null,
-        apiMismatchError: null,
-        startupError: null,
-        activeTimestampIndex: 0
-      },
-      [AROME]: {
-        availableTimestamps: [],
-        modelGeneratedAt: null,
-        modelCurrentHour: null,
-        windTilesUrlTemplate: null,
-        windTileCoverage: null,
-        windPyramid: null,
-        windTileFormat: null,
-        lastIndexSync: null,
-        locationContext: null,
-        windData: null,
-        forecast: null,
-        modelCell: null,
-        indexLoadError: null,
-        overlayLoadError: null,
-        pointDataLoadError: null,
-        apiMismatchError: null,
-        startupError: null,
-        activeTimestampIndex: 0
-      },
-      [HRRR]: {
-        availableTimestamps: [],
-        modelGeneratedAt: null,
-        modelCurrentHour: null,
-        windTilesUrlTemplate: null,
-        windTileCoverage: null,
-        windPyramid: null,
-        windTileFormat: null,
-        lastIndexSync: null,
-        locationContext: null,
-        windData: null,
-        forecast: null,
-        modelCell: null,
-        indexLoadError: null,
-        overlayLoadError: null,
-        pointDataLoadError: null,
-        apiMismatchError: null,
-        startupError: null,
-        activeTimestampIndex: 0
-      }
-    };
+    this.providerModels = Object.fromEntries(
+      Object.keys(providerConfig).map((id) => [id, createProviderState()])
+    );
 
     // Default for a first visit (no URL parameter, no stored provider): HRRR, so the app opens
     // centred on the CONUS model area (see `providers[HRRR].defaultView`).

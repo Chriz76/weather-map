@@ -1,16 +1,17 @@
 import { openMeteoProvider } from '../weatherProvider/openMeteoProvider';
-import { D2, AROME, HRRR } from '../weatherProvider/providerIds';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import { providers as providerConfig } from '../config';
 import type { Provider, LatLng, IndexData, PointForecast } from '../types';
 
-// Every current model takes its point forecast from Open-Meteo; the request itself is data in
-// `providerConfig[id].point`. The map only decides which config entry is passed in.
-const providers: Record<string, Provider> = {
-  [D2]: openMeteoProvider,
-  [AROME]: openMeteoProvider,
-  [HRRR]: openMeteoProvider
-};
+/**
+ * Point-forecast implementation per provider, derived from the config registry.
+ *
+ * A new model therefore needs no entry here. Every current provider takes its point forecast from
+ * Open-Meteo; the request itself is data in `providerConfig[id].point`.
+ */
+const providers: Record<string, Provider> = Object.fromEntries(
+  Object.keys(providerConfig).map((id) => [id, openMeteoProvider])
+);
 
 /**
  * Evaluated once per page load on purpose, exactly like the PMTiles cache in
