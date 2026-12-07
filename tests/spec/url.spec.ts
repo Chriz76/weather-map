@@ -22,4 +22,12 @@ describe('parseUrlParams (smoke)', () => {
     expect(res.location).toBeNull();
     expect(res.hadParams).toBe(false);
   });
+
+  it('accepts registered provider ids only', () => {
+    (globalThis as any).window = { location: { search: '?model=rrfs', pathname: '/', hash: '' } };
+    expect(parseUrlParams().providerId).toBe('rrfs');
+
+    (globalThis as any).window = { location: { search: '?model=knmi', pathname: '/', hash: '' } };
+    expect(parseUrlParams().providerId).toBeNull();
+  });
 });

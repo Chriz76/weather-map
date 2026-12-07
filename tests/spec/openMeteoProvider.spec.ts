@@ -7,13 +7,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { providers } from '../../src/config';
 import { openMeteoProvider } from '../../src/weatherProvider/openMeteoProvider';
-import { AROME, D2, HRRR } from '../../src/weatherProvider/providerIds';
+import { AROME, D2, HRRR, RRFS } from '../../src/weatherProvider/providerIds';
 
 const T0 = 1794150900;
 
 const D2_CONFIG = providers[D2]!;
 const AROME_CONFIG = providers[AROME]!;
 const HRRR_CONFIG = providers[HRRR]!;
+const RRFS_CONFIG = providers[RRFS]!;
 
 /** Model key (`YYYYMMDD_HHmm`) the reader must derive from a unix timestamp. */
 function modelKey(seconds: number): string {
@@ -121,6 +122,29 @@ describe('openMeteoProvider fetchForecast', () => {
     expect(url).toContain('past_hours=6');
     expect(url).toContain('forecast_hours=20');
     expect(url).toContain('latitude=39');
+  });
+
+  it('requests RRFS through the seamless model so 15-minute and hourly frames are covered', async () => {
+    const fetchMock = mockFetch({
+      minutely_15: {
+        time: [T0],
+        wind_speed_10m: [12],
+        wind_gusts_10m: [20],
+        wind_direction_10m: [300]
+      }
+    });
+
+    const forecast = await openMeteoProvider.fetchForecast({ lat: 39, lng: -98 }, RRFS_CONFIG);
+
+    expect(forecast!.items).toHaveLength(1);
+
+    const url = String(fetchMock.mock.calls[0]?.[0]);
+    expect(url).toContain('https://api.open-meteo.com/v1/gfs?');
+    expect(url).toContain('models=ncep_rrfs_seamless');
+    expect(url).toContain('minutely_15=wind_speed_10m,wind_gusts_10m,wind_direction_10m');
+    expect(url).toContain('hourly=weather_code,is_day');
+    expect(url).toContain('forecast_minutely_15=80');
+    expect(url).toContain('past_minutely_15=24');
   });
 
   it('throws when Open-Meteo answers with an error status', async () => {

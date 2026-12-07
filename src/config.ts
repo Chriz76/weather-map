@@ -1,4 +1,4 @@
-import { D2, AROME, HRRR } from './weatherProvider/providerIds.ts';
+import { D2, AROME, HRRR, RRFS } from './weatherProvider/providerIds.ts';
 import type * as Leaflet from 'leaflet';
 
 export const EXPECTED_API_VERSION = "1.1.0"; // Deine gewünschte Version
@@ -146,6 +146,30 @@ export const providers: Record<string, ProviderConfig> = {
     point: {
       endpoint: "https://api.open-meteo.com/v1/gfs",
       model: "gfs_hrrr",
+      windContainer: "minutely_15",
+      window: { forecastMinutely15: 80, pastMinutely15: 24, pastHours: 6, forecastHours: 20 }
+    }
+  },
+  [RRFS]: {
+    // NOAA RRFS (CONUS only), the successor to HRRR/RAP/NAM. Same window as HRRR, so both US
+    // models cover the same spots and the tile geometry (0.025 deg, max_zoom 7) is unchanged.
+    baseUrl: "https://rrfs.b-cdn.net/",
+    imageBounds: [
+      [21.138, -134.096114],
+      [52.615565, -60.918]
+    ],
+    // Centre of the model area, see `providers[HRRR].defaultView`.
+    defaultView: { lat: 36.877, lng: -97.507, zoom: 4 },
+    windOverlay: "tiles",
+    // Bright Sky only covers DWD stations in Europe.
+    hasWindMeasurements: false,
+    // The RRFS index mixes 15-minute frames (first hours after the run) with hourly ones, which
+    // is exactly what `ncep_rrfs_seamless` serves: the 15-minute CONUS grid while it is published
+    // and the hourly grid afterwards. The payload format is the HRRR one, so the tile decoder
+    // needs no change. Same window as HRRR, see `providers[HRRR].point`.
+    point: {
+      endpoint: "https://api.open-meteo.com/v1/gfs",
+      model: "ncep_rrfs_seamless",
       windContainer: "minutely_15",
       window: { forecastMinutely15: 80, pastMinutely15: 24, pastHours: 6, forecastHours: 20 }
     }

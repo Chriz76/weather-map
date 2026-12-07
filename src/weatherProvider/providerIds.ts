@@ -7,3 +7,4 @@
 export const D2 = 'icon-d2';
 export const AROME = 'arome';
 export const HRRR = 'hrrr';
+export const RRFS = 'rrfs';
