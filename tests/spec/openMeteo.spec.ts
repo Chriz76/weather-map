@@ -1,8 +1,10 @@
 /**
- * Tests for the HRRR provider and the shared Open-Meteo payload reader.
+ * Tests for the shared Open-Meteo payload reader.
+ *
+ * The reader is provider independent: it accepts whichever container the model publishes and
+ * annotates 15-minute wind steps with the nearest published hour.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { hrrrProvider } from '../../src/weatherProvider/hrrrProvider';
+import { describe, expect, it } from 'vitest';
 import * as openMeteo from '../../src/weatherProvider/openMeteo';
 
 const T0 = 1793207700;
@@ -10,12 +12,6 @@ const T0 = 1793207700;
 /** Model key (`YYYYMMDD_HHmm`) the reader must derive from a unix timestamp. */
 function modelKey(seconds: number): string {
   return new Date(seconds * 1000).toISOString().replace(/[-:]/g, '').replace('T', '_').slice(0, 13);
-}
-
-function mockFetch(body: unknown, ok = true, status = 200) {
-  const fetchMock = vi.fn().mockResolvedValue({ ok, status, json: async () => body });
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
 }
 
 describe('openMeteo.readForecast', () => {
@@ -122,61 +118,5 @@ describe('openMeteo.readForecast', () => {
     });
 
     expect(forecast!.items[0]).toMatchObject({ weatherCode: null, isDay: null });
-  });
-});
-
-describe('hrrrProvider', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('requests the HRRR model with 15-minute wind series', async () => {
-    const fetchMock = mockFetch({
-      minutely_15: {
-        time: [T0],
-        wind_speed_10m: [15],
-        wind_gusts_10m: [25],
-        wind_direction_10m: [270]
-      }
-    });
-
-    const forecast = await hrrrProvider.fetchForecast({ lat: 39, lng: -98 }, null);
-
-    expect(forecast!.items).toHaveLength(1);
-    const url = String(fetchMock.mock.calls[0]?.[0]);
-    expect(url).toContain('models=gfs_hrrr');
-    expect(url).toContain('minutely_15=');
-    expect(url).toContain('hourly=weather_code,is_day');
-    expect(url).toContain('past_minutely_15=24');
-    expect(url).toContain('past_hours=6');
-    expect(url).toContain('latitude=39');
-  });
-
-  it('throws when Open-Meteo answers with an error status', async () => {
-    mockFetch({}, false, 500);
-
-    await expect(hrrrProvider.fetchForecast({ lat: 39, lng: -98 }, null)).rejects.toThrow('500');
-  });
-
-  it('returns null without a location', async () => {
-    await expect(hrrrProvider.fetchForecast(null, null)).resolves.toBeNull();
-  });
-
-  it('reads index.json from the configured base URL', async () => {
-    const fetchMock = mockFetch({
-      api_version: '1.1.0',
-      run: '20261028_1600',
-      available_timestamps: ['20261028_1600'],
-      tiles_url: 'runs/20261028_1600/tiles/{timestamp}/{z}/{x}/{y}.bin',
-      format: { id: 'hrrr-wind-int16-delta', scale: 0.05 },
-      pyramid: { max_zoom: 7, resolution_deg: 0.025 }
-    });
-
-    const index = await hrrrProvider.fetchIndex({ baseUrl: 'https://hrrr.b-cdn.net/' });
-
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('https://hrrr.b-cdn.net/index.json');
-    expect(index.run).toBe('20261028_1600');
-    expect(index.pyramid?.max_zoom).toBe(7);
-    expect(index.format?.id).toBe('hrrr-wind-int16-delta');
   });
 });

@@ -1,12 +1,16 @@
-import { d2Provider } from '../weatherProvider/d2Provider';
-import { aromeProvider } from '../weatherProvider/aromeProvider';
-import { hrrrProvider } from '../weatherProvider/hrrrProvider';
+import { openMeteoProvider } from '../weatherProvider/openMeteoProvider';
 import { D2, AROME, HRRR } from '../weatherProvider/providerIds';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import { providers as providerConfig } from '../config';
 import type { Provider, LatLng, IndexData, PointForecast } from '../types';
 
-const providers: Record<string, Provider> = { [D2]: d2Provider, [AROME]: aromeProvider, [HRRR]: hrrrProvider };
+// Every current model takes its point forecast from Open-Meteo; the request itself is data in
+// `providerConfig[id].point`. The map only decides which config entry is passed in.
+const providers: Record<string, Provider> = {
+  [D2]: openMeteoProvider,
+  [AROME]: openMeteoProvider,
+  [HRRR]: openMeteoProvider
+};
 
 /**
  * Evaluated once per page load on purpose, exactly like the PMTiles cache in
