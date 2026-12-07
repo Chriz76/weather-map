@@ -11,9 +11,42 @@ export const DEFAULT_MAP_VIEW = {
   zoom: 8,
 } as const;
 
+/**
+ * Point forecast request against an Open-Meteo endpoint.
+ *
+ * Pure data: the shared `openMeteoProvider` composes the URL from it and keeps the invariants
+ * (knots, UTC unix time, nearest cell) in one place, so a new Open-Meteo model is a config entry
+ * instead of a new provider module.
+ */
+export type PointRequestConfig = {
+  /** Open-Meteo endpoint, e.g. `https://api.open-meteo.com/v1/dwd-icon`. */
+  endpoint: string;
+  /** Open-Meteo `models` parameter, e.g. `dwd_icon_d2_ruc_native`. */
+  model: string;
+  /**
+   * Container that carries the wind series.
+   *
+   * `hourly` puts wind and weather into one container. `minutely_15` keeps the 15-minute wind
+   * series separate and reads the weather from the hourly container of the same payload.
+   */
+  windContainer: 'hourly' | 'minutely_15';
+  /** Window parameters of the request; omitted keys are not sent. */
+  window: {
+    forecastHours?: number;
+    pastHours?: number;
+    forecastMinutely15?: number;
+    pastMinutely15?: number;
+    forecastDays?: number;
+    /** Sends `temporal_resolution=native` (model steps instead of interpolated hours). */
+    nativeResolution?: boolean;
+  };
+};
+
 export type ProviderConfig = {
   baseUrl: string;
   imageBounds: Leaflet.LatLngBoundsExpression;
+  /** Data source of the point forecast; every current provider uses Open-Meteo. */
+  point: PointRequestConfig;
   /**
    * Map view used as a fallback for a provider: the centre of its model area.
    *
@@ -55,7 +88,17 @@ export const providers: Record<string, ProviderConfig> = {
     // Centre of the model area, so a switch from another model does not land on an empty map.
     defaultView: { lat: 50.6044, lng: 8.1914, zoom: 4 },
     windOverlay: "raster",
-    hasWindMeasurements: true
+    hasWindMeasurements: true,
+    // DWD ICON-D2 RUC (`dwd_icon_d2_ruc_native`): hourly wind *and* weather (WW) series, Central
+    // Europe only. Requested hourly because DWD publishes neither 10 m wind nor weather codes
+    // below one hour for the RUC - `minutely_15` would only interpolate these hourly fields, so
+    // it carries no extra information.
+    point: {
+      endpoint: "https://api.open-meteo.com/v1/dwd-icon",
+      model: "dwd_icon_d2_ruc_native",
+      windContainer: "hourly",
+      window: { forecastHours: 25, pastHours: 6 }
+    }
   },
   [AROME]: {
     baseUrl: "https://chriz76.github.io/weather-data/",
@@ -66,7 +109,16 @@ export const providers: Record<string, ProviderConfig> = {
     // Centre of the model area (Western Europe), see `providers[D2].defaultView`.
     defaultView: { lat: 46.45, lng: 2.0, zoom: 4 },
     windOverlay: "raster",
-    hasWindMeasurements: true
+    hasWindMeasurements: true,
+    // `meteofrance_arome_seamless` with `temporal_resolution=native` answers with plain series
+    // names in the `hourly` container (15-minute steps in the model area), so the shared reader
+    // applies unchanged - verified against the live payload.
+    point: {
+      endpoint: "https://api.open-meteo.com/v1/forecast",
+      model: "meteofrance_arome_seamless",
+      windContainer: "hourly",
+      window: { forecastDays: 4, forecastHours: 31, pastHours: 2, nativeResolution: true }
+    }
   },
   [HRRR]: {
     // NOAA HRRR (CONUS only). Origin of both the `index.json` and the tile pyramid its `tiles_url`
@@ -81,6 +133,21 @@ export const providers: Record<string, ProviderConfig> = {
     defaultView: { lat: 36.877, lng: -97.507, zoom: 4 },
     windOverlay: "tiles",
     // Bright Sky only covers DWD stations in Europe.
-    hasWindMeasurements: false
+    hasWindMeasurements: false,
+    // NOAA HRRR: 15-minute wind series, CONUS only - outside it wind speed and direction come
+    // back empty (gusts still do not, see `readForecast`). weather_code/is_day are only published
+    // hourly, so they are requested for the same window.
+    // The six hours back are what the table needs to start at the run's first frame: the tiles of
+    // a run are published ~3 h after it started, so the buffer has roughly double the headroom.
+    // `WeatherProviderModel` trims the series to the window the index publishes, so a wide request
+    // costs payload but never adds columns; a run older than the buffer only shortens the head.
+    // The 20 h horizon covers the pipeline's 18 h run window with margin and uses the same margin
+    // for the hourly weather container.
+    point: {
+      endpoint: "https://api.open-meteo.com/v1/gfs",
+      model: "gfs_hrrr",
+      windContainer: "minutely_15",
+      window: { forecastMinutely15: 80, pastMinutely15: 24, pastHours: 6, forecastHours: 20 }
+    }
   }
 };

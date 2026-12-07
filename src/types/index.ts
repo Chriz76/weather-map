@@ -1,3 +1,5 @@
+import type { ProviderConfig } from '../config';
+
 export type LatLng = { lat: number; lng: number };
 
 export interface WindData {
@@ -113,8 +115,13 @@ export interface IndexData {
   [key: string]: unknown;
 }
 
+/**
+ * Data source of a provider's forecast.
+ *
+ * The registry key (`config.providers`) already identifies the provider, so the implementation
+ * carries no id of its own: one instance can serve every config entry.
+ */
 export interface Provider {
-  id: ProviderId;
-  fetchIndex(config: Record<string, unknown>): Promise<IndexData>;
-  fetchForecast(latlng: LatLng | null, config: Record<string, unknown> | null): Promise<PointForecast | null>;
+  fetchIndex(config: ProviderConfig): Promise<IndexData>;
+  fetchForecast(latlng: LatLng | null, config: ProviderConfig): Promise<PointForecast | null>;
 }
