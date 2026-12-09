@@ -1,4 +1,5 @@
 import { uiStateModel } from '../models/uiStateModel';
+import { EVENTS, on } from '../utils/events';
 import * as L from 'leaflet';
 import type { Map as LeafletMap } from 'leaflet';
 
@@ -28,7 +29,7 @@ export function registerGpsView(map: LeafletMap, onGpsClick: () => void): void {
         if (onGpsClick) onGpsClick();
       });
 
-      uiStateModel.addEventListener('ui:locating-changed', () => {
+      on(uiStateModel, EVENTS.uiLocatingChanged, () => {
         if (uiStateModel.isLocating) {
           button.classList.add('gps-view--active');
         } else {

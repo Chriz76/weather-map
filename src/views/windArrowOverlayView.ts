@@ -1,4 +1,5 @@
 import { IconLayer } from '@deck.gl/layers';
+import { EVENTS, on } from '../utils/events';
 import type { IconLayerProps } from '@deck.gl/layers';
 import { TileLayer } from '@deck.gl/geo-layers';
 import type { Map as LeafletMap } from 'leaflet';
@@ -153,7 +154,7 @@ export const windArrowOverlayView: IWindArrowOverlayView = {
       overlayInstance = new LeafletDeckOverlay({ className: 'wind-arrow-deck-overlay', zIndex: '510' });
       overlayInstance.addTo(map);
 
-      weatherProviderModel.addEventListener('model:timestamp-index-updated', () => {
+      on(weatherProviderModel, EVENTS.modelTimestampIndexUpdated, () => {
         // Only the image providers publish the PMTiles archive this view reads. A tile provider
         // draws its own field and arrows (`windTileOverlayView`), so this one stays empty.
         if (providers[weatherProviderModel.getActiveProviderId()]?.windOverlay !== 'raster') {
@@ -170,7 +171,7 @@ export const windArrowOverlayView: IWindArrowOverlayView = {
 
       // On provider switch, drop the arrows of the previous provider. They stay hidden until
       // the new provider's tiles are loaded and `model:timestamp-index-updated` fires again.
-      weatherProviderModel.addEventListener('model:provider-changed', () => {
+      on(weatherProviderModel, EVENTS.modelProviderChanged, () => {
         clearArrows('provider changed');
       });
     } catch (err: unknown) {

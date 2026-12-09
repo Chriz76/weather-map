@@ -1,4 +1,5 @@
 import { commonDataModel } from '../models/commonDataModel';
+import { EVENTS, on } from '../utils/events';
 import { uiStateModel } from '../models/uiStateModel';
 import type { Station } from '../types';
 import type { Map as LeafletMap, LayerGroup, Marker, DivIcon, LatLngExpression } from 'leaflet';
@@ -89,8 +90,8 @@ export const stationView = (() => {
     map = mapInstance;
     opts = options || {};
     layerGroup = L.layerGroup().addTo(map) as LayerGroup;
-    commonDataModel.addEventListener('model:visible-stations-updated', handleVisibleStations as EventListener);
-    uiStateModel.addEventListener('ui:wind-measurements-visibility-changed', handleVisibleStations as EventListener);
+on(commonDataModel, EVENTS.modelVisibleStationsUpdated, handleVisibleStations);
+  on(uiStateModel, EVENTS.uiWindMeasurementsVisibilityChanged, handleVisibleStations);
 
     if ((commonDataModel.visibleStations as Station[]) && (commonDataModel.visibleStations as Station[]).length) {
       renderStations(commonDataModel.visibleStations as Station[]);

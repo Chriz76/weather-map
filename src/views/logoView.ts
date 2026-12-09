@@ -1,4 +1,5 @@
 import { weatherProviderModel } from '../models/weatherProviderModel';
+import { EVENTS, emit, on } from '../utils/events';
 import { D2, AROME, HRRR, RRFS, KNMI } from '../weatherProvider/providerIds';
 import * as L from 'leaflet';
 import type { Map as LeafletMap } from 'leaflet';
@@ -75,11 +76,11 @@ export function registerLogoView(map: LeafletMap): void {
           const selected = btn.getAttribute('data-provider');
           if (!selected) return;
 
-          window.dispatchEvent(new CustomEvent('ui:logo-provider-clicked', { detail: { providerId: selected } }));
+          emit(window, EVENTS.uiLogoProviderClicked, { providerId: selected });
         });
       }
 
-      weatherProviderModel.addEventListener('model:provider-changed', updateActiveState as EventListener);
+      on(weatherProviderModel, EVENTS.modelProviderChanged, updateActiveState);
 
       updateActiveState();
 

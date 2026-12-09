@@ -1,38 +1,55 @@
+import { EVENTS, emit } from '../utils/events';
 import type { Station } from '../types';
 
-export class CommonDataModel extends EventTarget {
-    private _allStations: Station[] = [];
-    private _visibleStations: Station[] = [];
-    private _specialDataSummary: string | null = null;
-    constructor() {
-        super();
-    }
+/** Public API of the common data model. */
+export type CommonDataModel = {
+    addEventListener: EventTarget['addEventListener'];
+    removeEventListener: EventTarget['removeEventListener'];
+    readonly allStations: Station[];
+    readonly visibleStations: Station[];
+    readonly specialDataSummary: string | null;
+    setAllStations: (stations: Station[] | unknown) => void;
+    setVisibleStations: (stations: Station[] | unknown) => void;
+    setSpecialDataSummary: (summary: string | null) => void;
+};
 
-    private _emit(eventName: string): void {
-        const event = new CustomEvent(eventName);
-        super.dispatchEvent(event);
-    }
+/**
+ * Creates the model that holds data shared by all providers (stations and special data).
+ *
+ * A factory instead of a class (see the module rules in `.github/copilot-instructions.md`); the
+ * state lives in the closure and the event target stays an implementation detail.
+ * @returns The common data model.
+ */
+export const createCommonDataModel = (): CommonDataModel => {
+    const emitter = new EventTarget();
+    let allStations: Station[] = [];
+    let visibleStations: Station[] = [];
+    let specialDataSummary: string | null = null;
 
-    get allStations(): Station[] { return this._allStations; }
-    get visibleStations(): Station[] { return this._visibleStations; }
+    return {
+        addEventListener: emitter.addEventListener.bind(emitter),
+        removeEventListener: emitter.removeEventListener.bind(emitter),
 
-    setAllStations(stations: Station[] | unknown): void {
-        this._allStations = Array.isArray(stations) ? (stations as Station[]) : [];
-        this._emit('model:all-stations-updated');
-    }
+        get allStations(): Station[] { return allStations; },
+        get visibleStations(): Station[] { return visibleStations; },
+        get specialDataSummary(): string | null { return specialDataSummary; },
 
-    setVisibleStations(stations: Station[] | unknown): void {
-        this._visibleStations = Array.isArray(stations) ? (stations as Station[]) : [];
-        this._emit('model:visible-stations-updated');
-    }
+        setAllStations(stations: Station[] | unknown): void {
+            allStations = Array.isArray(stations) ? (stations as Station[]) : [];
+            emit(emitter, EVENTS.modelAllStationsUpdated);
+        },
 
-    get specialDataSummary(): string | null { return this._specialDataSummary; }    
+        setVisibleStations(stations: Station[] | unknown): void {
+            visibleStations = Array.isArray(stations) ? (stations as Station[]) : [];
+            emit(emitter, EVENTS.modelVisibleStationsUpdated);
+        },
 
-    setSpecialDataSummary(summary: string | null): void {
-        this._specialDataSummary = summary ?? null;
-        this._emit('model:special-data-updated');
-    }
-}
+        setSpecialDataSummary(summary: string | null): void {
+            specialDataSummary = summary ?? null;
+            emit(emitter, EVENTS.modelSpecialDataUpdated);
+        }
+    };
+};
 
-export const commonDataModel = new CommonDataModel();
+export const commonDataModel = createCommonDataModel();
 export default commonDataModel;

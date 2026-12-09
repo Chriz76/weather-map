@@ -9,13 +9,46 @@ import { stationView } from '../views/stationView';
 import { updateStationsOnMapAction } from './updateStationsOnMapAction';
 import { updateSpecialDataOnMapAction } from './updateSpecialDataOnMapAction';
 import { logger } from '../utils/logger';
+import { EVENTS, emit, on } from '../utils/events';
 import { shareCurrentLocation } from '../utils/share';
 import type { Map as LeafletMap, LatLngExpression, LeafletMouseEvent, LocationEvent, ErrorEvent } from 'leaflet';
+import type { ProviderConfig } from '../config';
 import type { Station } from '../types';
 
 let stationViewHandle: ReturnType<typeof stationView.init> | null = null;
+/** Map the controller was initialised with; needed by the provider fly-by. */
+let controllerMap: LeafletMap | null = null;
+
+/**
+ * Moves the map into the default view of a provider.
+ *
+ * Flies across the map instead of jumping, so the user can follow the transition between two
+ * non-overlapping model areas. A user who disabled motion gets an instant jump.
+ * @param cfg Provider whose default view should be shown.
+ */
+export function flyToProviderView(cfg: ProviderConfig): void {
+  const map = controllerMap;
+  if (!map) return;
+
+  const target = cfg.defaultView;
+  logger.debug('Moving the map into the provider area', { center: map.getCenter(), target });
+
+  const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  if (prefersReducedMotion) {
+    map.setView([target.lat, target.lng], target.zoom);
+    return;
+  }
+
+  // Keep the animation brisk: the distance grows fast across continents, so cap the duration
+  // tightly instead of letting large jumps drag on.
+  const distanceDeg = map.getCenter().distanceTo([target.lat, target.lng]) / 111_320;
+  const duration = Math.min(0.9, Math.max(0.45, 0.35 + distanceDeg / 150));
+
+  map.flyTo([target.lat, target.lng], target.zoom, { duration, easeLinearity: 0.25, animate: true });
+}
 
 export async function initMapController(map: LeafletMap): Promise<void> {
+  controllerMap = map;
   let lastClusterClickToken: number | null = null;
 
   uiStateModel.setShowWindMeasurements(storage.getWindMeasurements(uiStateModel.showWindMeasurements));
@@ -89,7 +122,7 @@ export async function initMapController(map: LeafletMap): Promise<void> {
 
     e.preventDefault();
     e.stopPropagation();
-    window.dispatchEvent(new CustomEvent('ui:share-request'));
+    emit(window, EVENTS.uiShareRequest);
   }
 
   async function handleMoveEnd() {
@@ -120,7 +153,7 @@ export async function initMapController(map: LeafletMap): Promise<void> {
   map.on('moveend', handleMoveEnd);
   map.getContainer().addEventListener('click', handleMapContainerClick);
 
-  uiStateModel.addEventListener('ui:wind-measurements-visibility-changed', async () => {
+  on(uiStateModel, EVENTS.uiWindMeasurementsVisibilityChanged, async () => {
     storage.saveWindMeasurements(uiStateModel.showWindMeasurements);
 
     if (uiStateModel.showWindMeasurements) {
@@ -138,7 +171,7 @@ export async function initMapController(map: LeafletMap): Promise<void> {
     }
   });
 
-  window.addEventListener('ui:share-request', async () => {
+  on(window, EVENTS.uiShareRequest, async () => {
     try {
       await shareCurrentLocation(map);
     } catch (error: unknown) {

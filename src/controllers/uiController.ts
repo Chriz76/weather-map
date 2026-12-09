@@ -5,6 +5,7 @@ import { uiStateModel } from '../models/uiStateModel';
 import { retryStartupSync } from './lifecycleController';
 import { updateOverlayForTimestampAction } from './actions';
 import { formatToDateTime, formatModelTimestampToDateTime } from '../utils/time';
+import { EVENTS, emit, on } from '../utils/events';
 import { logger } from '../utils/logger';
 
 const SLIDER_DEBOUNCE_MS = 50;
@@ -12,11 +13,8 @@ const SLIDER_DEBOUNCE_MS = 50;
 let timelineDebounceTimer: number | null = null;
 let lastTimelineTimestampToken: string | null = null;
 
-function handleTimelineChange(e: Event) {
-  const customEvent = e as CustomEvent<{ index: number }>;
-  const idx = customEvent && customEvent.detail && typeof customEvent.detail.index === 'number'
-    ? customEvent.detail.index
-    : null;
+function handleTimelineChange(detail: { index: number } | undefined) {
+  const idx = typeof detail?.index === 'number' ? detail.index : null;
   if (idx === null) return;
 
   weatherProviderModel.setActiveTimestampIndex(idx);
@@ -58,23 +56,19 @@ function handleAppReload() {
 }
 
 export function initUiController(): void {
-  window.addEventListener('ui:timeline-change', handleTimelineChange as EventListener);
-  window.addEventListener('ui:model-info-clicked', handleModelInfoClicked as EventListener);
+  on(window, EVENTS.uiTimelineChange, handleTimelineChange);
+  on(window, EVENTS.uiModelInfoClicked, handleModelInfoClicked);
 
-  window.addEventListener('ui:wind-toggle-clicked', (e: Event) => {
-    const ev = e as CustomEvent<{ show: boolean }>;
-    const show = ev && ev.detail && typeof ev.detail.show === 'boolean' ? ev.detail.show : null;
-    if (show === null) return;
-    uiStateModel.setShowWindMeasurements(show);
+  on(window, EVENTS.uiWindToggleClicked, (detail) => {
+    if (typeof detail?.show !== 'boolean') return;
+    uiStateModel.setShowWindMeasurements(detail.show);
   });
 
-  window.addEventListener('ui:logo-provider-clicked', (e: Event) => {
-    const ev = e as CustomEvent<{ providerId: string }>;
-    const providerId = ev && ev.detail && typeof ev.detail.providerId === 'string' ? ev.detail.providerId : null;
-    if (!providerId) return;
-    window.dispatchEvent(new CustomEvent('app:provider-switch-request', { detail: { providerId } }));
+  on(window, EVENTS.uiLogoProviderClicked, (detail) => {
+    if (typeof detail?.providerId !== 'string') return;
+    emit(window, EVENTS.appProviderSwitchRequest, { providerId: detail.providerId });
   });
 
-  window.addEventListener('app:startup-retry', retryStartupSync as EventListener);
-  window.addEventListener('app:reload-requested', handleAppReload as EventListener);
+  on(window, EVENTS.appStartupRetry, retryStartupSync);
+  on(window, EVENTS.appReloadRequested, handleAppReload);
 }

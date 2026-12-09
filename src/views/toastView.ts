@@ -1,4 +1,5 @@
 import { uiStateModel } from '../models/uiStateModel';
+import { EVENTS, on } from '../utils/events';
 
 export function registerToastView(): void {
   const toastEl = document.createElement('div');
@@ -24,5 +25,5 @@ export function registerToastView(): void {
 
   const onToastChanged = () => renderToast(uiStateModel.toast);
 
-  uiStateModel.addEventListener('ui:toast-changed', onToastChanged as EventListener);
+  on(uiStateModel, EVENTS.uiToastChanged, onToastChanged);
 }

@@ -1,4 +1,5 @@
 import { TileLayer } from '@deck.gl/geo-layers';
+import { EVENTS, on } from '../utils/events';
 import type { Map as LeafletMap } from 'leaflet';
 import { LeafletDeckOverlay } from '../utils/leafletDeckOverlay';
 import { providers } from '../config';
@@ -251,7 +252,7 @@ export const windTileOverlayView: IWindTileOverlayView = {
       overlayInstance.addTo(map);
 
       // A switch drops the previous provider's tiles; the new metadata follows with the sync.
-      weatherProviderModel.addEventListener('model:provider-changed', () => {
+      on(weatherProviderModel, EVENTS.modelProviderChanged, () => {
         appliedTilesetKey = null;
         clearLayers('provider changed');
         applyActiveTiles();
@@ -259,10 +260,10 @@ export const windTileOverlayView: IWindTileOverlayView = {
 
       // The timestamp is part of the tile URL, the coverage and format are not: both events only
       // rebuild when the resulting tileset really differs (see `appliedTilesetKey`).
-      weatherProviderModel.addEventListener('model:timestamp-index-updated', () => {
+      on(weatherProviderModel, EVENTS.modelTimestampIndexUpdated, () => {
         applyActiveTiles();
       });
-      weatherProviderModel.addEventListener('model:model-metadata-updated', () => {
+      on(weatherProviderModel, EVENTS.modelMetadataUpdated, () => {
         applyActiveTiles();
       });
 

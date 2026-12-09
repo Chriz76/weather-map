@@ -10,8 +10,21 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
     margin-bottom: 1px;
+}
+
+.marker-popup__value-container {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.2;
+}
+
+.marker-popup__gusts-row {
+    font-size: 0.85em;
+    opacity: 0.8;
+    margin-top: 1px;
 }
 
 .marker-popup__value-box {

@@ -1,4 +1,5 @@
 import { weatherProviderModel } from '../models/weatherProviderModel';
+import { EVENTS, emit } from '../utils/events';
 import { formatModelTimestampToTimeAndDescription } from '../utils/time';
 import { logger } from '../utils/logger';
 import * as L from 'leaflet';
@@ -60,7 +61,7 @@ export function registerTimelineView(mapInstance: LeafletMap): void {
         slider.addEventListener('input', (e: Event) => {
           const target = e.target as HTMLInputElement;
           const idx = parseInt(target.value, 10);
-          window.dispatchEvent(new CustomEvent('ui:timeline-change', { detail: { index: idx } }));
+          emit(window, EVENTS.uiTimelineChange, { index: idx });
         });
 
         btnPrev.addEventListener('click', () => {
@@ -68,7 +69,7 @@ export function registerTimelineView(mapInstance: LeafletMap): void {
           if (activeIndex > 0) {
             const newIndex = activeIndex - 1;
             slider.value = String(newIndex);
-            window.dispatchEvent(new CustomEvent('ui:timeline-change', { detail: { index: newIndex } }));
+            emit(window, EVENTS.uiTimelineChange, { index: newIndex });
           }
         });
 
@@ -78,17 +79,17 @@ export function registerTimelineView(mapInstance: LeafletMap): void {
           if (activeIndex < timestamps.length - 1) {
             const newIndex = activeIndex + 1;
             slider.value = String(newIndex);
-            window.dispatchEvent(new CustomEvent('ui:timeline-change', { detail: { index: newIndex } }));
+            emit(window, EVENTS.uiTimelineChange, { index: newIndex });
           }
         });
 
-        weatherProviderModel.addEventListener('model:timestamps-updated', () => {
+        weatherProviderModel.addEventListener(EVENTS.modelTimestampsUpdated, () => {
           slider.max = String(Math.max(0, weatherProviderModel.availableTimestamps.length - 1));
           slider.value = String(weatherProviderModel.activeTimestampIndex);
           updateTimeDisplay(weatherProviderModel.activeTimestamp);
         });
 
-        weatherProviderModel.addEventListener('model:timestamp-index-updated', () => {
+        weatherProviderModel.addEventListener(EVENTS.modelTimestampIndexUpdated, () => {
           slider.value = String(weatherProviderModel.activeTimestampIndex);
           updateTimeDisplay(weatherProviderModel.activeTimestamp);
         });

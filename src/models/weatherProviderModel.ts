@@ -1,73 +1,12 @@
 import * as timeUtils from '../utils/time';
+import * as forecastWindow from '../utils/forecastWindow';
+import { EVENTS, emit } from '../utils/events';
 import { logger } from '../utils/logger';
 import { providers as providerConfig } from '../config';
+import { createProviderState, hasLoadError as hasAnyLoadError, loadErrorMessage as buildLoadErrorMessage } from './providerState';
 import { HRRR } from '../weatherProvider/providerIds';
+import type { ProviderState } from './providerState';
 import type { ForecastItem, IndexData, LatLng, ModelCell, PointForecast, TileBounds, TileCoverage, TileFormatInfo, TilePyramidInfo } from '../types';
-
-type ProviderState = {
-  availableTimestamps: string[];
-  modelGeneratedAt: string | null;
-  modelCurrentHour: string | null;
-  /** Relative tile pyramid template of the index (`{timestamp}/{z}/{x}/{y}` placeholders). */
-  windTilesUrlTemplate: string | null;
-  /** Tiles the active run really stores, or null when the index has no coverage block. */
-  windTileCoverage: TileCoverage | null;
-  /** Pyramid geometry of the index (`pyramid` block). */
-  windPyramid: TilePyramidInfo | null;
-  /** Tile payload encoding of the index (`format` block). */
-  windTileFormat: TileFormatInfo | null;
-  /**
-   * Model area of the index (`bounds` block).
-   *
-   * Its south-west corner is the lattice anchor of the pyramid (see `windTileOverlayView`), so it
-   * is kept as part of the tile metadata and never as a config value.
-   */
-  windTileBounds: TileBounds | null;
-  lastIndexSync: Date | null;
-  locationContext: { latLng: LatLng } | null;
-  windData: { speed: number | null; gust: number | null; direction: number | null } | null;
-  forecast: ForecastItem[] | null;
-  /** Grid cell the active point forecast was read from; null when unknown. */
-  modelCell: ModelCell | null;
-  indexLoadError: string | null;
-  overlayLoadError: string | null;
-  pointDataLoadError: string | null;
-  apiMismatchError: string | null;
-  startupError: string | null;
-  activeTimestampIndex: number;
-};
-
-/**
- * Fresh state of one provider.
- *
- * Every registered provider gets its own object, so timestamps, errors and the point forecast of
- * one model can never leak into another. The list of providers is derived from
- * `config.providers`, so adding a model to the config adds its state here automatically.
- * @returns A fully initialised, independent provider state.
- */
-function createProviderState(): ProviderState {
-  return {
-    availableTimestamps: [],
-    modelGeneratedAt: null,
-    modelCurrentHour: null,
-    windTilesUrlTemplate: null,
-    windTileCoverage: null,
-    windPyramid: null,
-    windTileFormat: null,
-    windTileBounds: null,
-    lastIndexSync: null,
-    locationContext: null,
-    windData: null,
-    forecast: null,
-    modelCell: null,
-    indexLoadError: null,
-    overlayLoadError: null,
-    pointDataLoadError: null,
-    apiMismatchError: null,
-    startupError: null,
-    activeTimestampIndex: 0
-  };
-}
 
 export class WeatherProviderModel extends EventTarget {
   private providerModels: Record<string, ProviderState>;
@@ -92,54 +31,13 @@ export class WeatherProviderModel extends EventTarget {
     this.activeProviderId = id;
     this.removePointData(false);
     // Payload-free notification: views read the active provider from the model (see MVC guideline).
-    this.dispatchEvent(new CustomEvent('model:provider-changed'));
+    emit(this, EVENTS.modelProviderChanged);
   }
 
-  private _getActiveModel(): ProviderState { return this.providerModels[this.activeProviderId]!; }
-
-  /**
-   * Trims a point forecast to the window the active run publishes.
-   *
-   * The point series comes from Open-Meteo and spans a window of its own, while the timeline, the
-   * map overlay and the forecast table's column clicks all follow `availableTimestamps` of the run.
-   * Steps outside that window would render columns that no frame can show, so they are dropped.
-   * Keys are compared as absolute time: the index mixes hour precision (`YYYYMMDD_HH`) with
-   * quarter-hour precision (`YYYYMMDD_HHmm`), and a string comparison would sort `..._1215`
-   * behind `..._12`.
-   *
-   * Only the range is trimmed, not the step density: a run that ends in hourly frames may still be
-   * covered by quarter-hour steps, which the table then shows while its column click resolves to
-   * the nearest frame of that hour.
-   * @param items Point series as delivered by the provider.
-   * @returns The trimmed series; the input unchanged when nothing has to be dropped.
-   */
-  private _clampForecastToModelWindow(items: ForecastItem[]): ForecastItem[] {
-    const timestamps = this._getActiveModel().availableTimestamps;
-    const firstKey = timestamps[0];
-    const lastKey = timestamps[timestamps.length - 1];
-    if (!firstKey || !lastKey) return items;
-
-    let windowStart: number;
-    let windowEnd: number;
-    try {
-      windowStart = timeUtils.parseModelTimestamp(firstKey).getTime();
-      windowEnd = timeUtils.parseModelTimestamp(lastKey).getTime();
-    } catch {
-      return items;
-    }
-
-    const inside = items.filter((item) => {
-      try {
-        const time = timeUtils.parseModelTimestamp(item.fullKey).getTime();
-        return time >= windowStart && time <= windowEnd;
-      } catch {
-        // Unparsable keys stay: hiding a step is worse than showing it at the edge.
-        return true;
-      }
-    });
-
-    // An empty table would hide the whole forecast, so the untrimmed series is the safer fallback.
-    return inside.length === 0 || inside.length === items.length ? items : inside;
+  private _getActiveModel(): ProviderState {
+    const state = this.providerModels[this.activeProviderId];
+    if (!state) throw new Error(`No state registered for provider ${this.activeProviderId}`);
+    return state;
   }
 
   get availableTimestamps(): string[] { return this._getActiveModel().availableTimestamps; }
@@ -162,8 +60,8 @@ export class WeatherProviderModel extends EventTarget {
    * so the trimming happens once here instead of in each view.
    */
   get forecast(): ForecastItem[] | null {
-    const items = this._getActiveModel().forecast;
-    return items ? this._clampForecastToModelWindow(items) : null;
+    const state = this._getActiveModel();
+    return state.forecast ? forecastWindow.clampToModelWindow(state.forecast, state.availableTimestamps) : null;
   }
   /**
    * Grid cell of the active point forecast.
@@ -178,7 +76,7 @@ export class WeatherProviderModel extends EventTarget {
 
   setLastIndexSync(date: Date | null): void {
     this._getActiveModel().lastIndexSync = date;
-    this.dispatchEvent(new CustomEvent('model:last-index-sync-updated'));
+    emit(this, EVENTS.modelLastIndexSyncUpdated);
   }
 
   get activeTimestampIndex(): number { return this._getActiveModel().activeTimestampIndex; }
@@ -189,18 +87,11 @@ export class WeatherProviderModel extends EventTarget {
   get startupError(): string | null { return this._getActiveModel().startupError; }
 
   get hasLoadError(): boolean {
-    return !!(this._getActiveModel().apiMismatchError || this._getActiveModel().startupError || this._getActiveModel().indexLoadError || this._getActiveModel().overlayLoadError || this._getActiveModel().pointDataLoadError);
+    return hasAnyLoadError(this._getActiveModel());
   }
 
   get loadErrorMessage(): string {
-    const errors: string[] = [];
-    const active = this._getActiveModel();
-    if (active.apiMismatchError) errors.push(active.apiMismatchError);
-    if (active.startupError) errors.push(active.startupError);
-    if (active.indexLoadError) errors.push(active.indexLoadError);
-    if (active.pointDataLoadError) errors.push(active.pointDataLoadError);
-    if (active.overlayLoadError) errors.push(active.overlayLoadError);
-    return errors.join('\n');
+    return buildLoadErrorMessage(this._getActiveModel());
   }
 
   get activeTimestamp(): string | null { return this._getActiveModel().availableTimestamps[this._getActiveModel().activeTimestampIndex] || null; }
@@ -209,32 +100,32 @@ export class WeatherProviderModel extends EventTarget {
 
   setIndexLoadError(message: string | null): void {
     this._getActiveModel().indexLoadError = message;
-    this.dispatchEvent(new CustomEvent('model:index-load-error-changed'));
-    this.dispatchEvent(new CustomEvent('model:load-error-changed'));
+    emit(this, EVENTS.modelIndexLoadErrorChanged);
+    emit(this, EVENTS.modelLoadErrorChanged);
   }
 
   setOverlayLoadError(message: string | null): void {
     this._getActiveModel().overlayLoadError = message;
-    this.dispatchEvent(new CustomEvent('model:overlay-load-error-changed'));
-    this.dispatchEvent(new CustomEvent('model:load-error-changed'));
+    emit(this, EVENTS.modelOverlayLoadErrorChanged);
+    emit(this, EVENTS.modelLoadErrorChanged);
   }
 
   setPointDataLoadError(message: string | null): void {
     this._getActiveModel().pointDataLoadError = message;
-    this.dispatchEvent(new CustomEvent('model:point-data-load-error-changed'));
-    this.dispatchEvent(new CustomEvent('model:load-error-changed'));
+    emit(this, EVENTS.modelPointDataLoadErrorChanged);
+    emit(this, EVENTS.modelLoadErrorChanged);
   }
 
   setApiMismatchError(message: string | null): void {
     this._getActiveModel().apiMismatchError = message;
-    this.dispatchEvent(new CustomEvent('model:api-mismatch-error-changed'));
-    this.dispatchEvent(new CustomEvent('model:load-error-changed'));
+    emit(this, EVENTS.modelApiMismatchErrorChanged);
+    emit(this, EVENTS.modelLoadErrorChanged);
   }
 
   setStartupError(message: string | null): void {
     this._getActiveModel().startupError = message;
-    this.dispatchEvent(new CustomEvent('model:startup-error-changed'));
-    this.dispatchEvent(new CustomEvent('model:load-error-changed'));
+    emit(this, EVENTS.modelStartupErrorChanged);
+    emit(this, EVENTS.modelLoadErrorChanged);
   }
 
   private _setWindDataForActiveTimestamp(): void {
@@ -259,11 +150,11 @@ export class WeatherProviderModel extends EventTarget {
 
     this._getActiveModel().activeTimestampIndex = i;
     this._setWindDataForActiveTimestamp();
-    this.dispatchEvent(new CustomEvent('model:timestamp-index-updated'));
+    emit(this, EVENTS.modelTimestampIndexUpdated);
 
     if (this._getActiveModel().locationContext) {
-      this.dispatchEvent(new CustomEvent('model:forecast-data-updated'));
-      this.dispatchEvent(new CustomEvent('model:windspeed-updated'));
+      emit(this, EVENTS.modelForecastDataUpdated);
+      emit(this, EVENTS.modelWindspeedUpdated);
     }
   }
 
@@ -287,13 +178,13 @@ export class WeatherProviderModel extends EventTarget {
 
     this._setWindDataForActiveTimestamp();
 
-    this.dispatchEvent(new CustomEvent('model:timestamps-updated'));
-    this.dispatchEvent(new CustomEvent('model:timestamp-index-updated'));
-    this.dispatchEvent(new CustomEvent('model:model-metadata-updated'));
+    emit(this, EVENTS.modelTimestampsUpdated);
+    emit(this, EVENTS.modelTimestampIndexUpdated);
+    emit(this, EVENTS.modelMetadataUpdated);
 
     if (this._getActiveModel().locationContext) {
-      this.dispatchEvent(new CustomEvent('model:forecast-data-updated'));
-      this.dispatchEvent(new CustomEvent('model:windspeed-updated'));
+      emit(this, EVENTS.modelForecastDataUpdated);
+      emit(this, EVENTS.modelWindspeedUpdated);
     }
   }
 
@@ -311,9 +202,9 @@ export class WeatherProviderModel extends EventTarget {
     this._getActiveModel().modelCell = point?.modelCell ?? null;
 
     this._setWindDataForActiveTimestamp();
-    this.dispatchEvent(new CustomEvent('model:location-updated'));
-    this.dispatchEvent(new CustomEvent('model:forecast-data-updated'));
-    this.dispatchEvent(new CustomEvent('model:windspeed-updated'));
+    emit(this, EVENTS.modelLocationUpdated);
+    emit(this, EVENTS.modelForecastDataUpdated);
+    emit(this, EVENTS.modelWindspeedUpdated);
   }
 
   removePointData(resetGlobalLastClickedLatLng = true): void {
@@ -322,9 +213,9 @@ export class WeatherProviderModel extends EventTarget {
     this._getActiveModel().forecast = null;
     this._getActiveModel().modelCell = null;
     this._getActiveModel().windData = null;
-    this.dispatchEvent(new CustomEvent('model:location-updated'));
-    this.dispatchEvent(new CustomEvent('model:forecast-data-updated'));
-    this.dispatchEvent(new CustomEvent('model:windspeed-updated'));
+    emit(this, EVENTS.modelLocationUpdated);
+    emit(this, EVENTS.modelForecastDataUpdated);
+    emit(this, EVENTS.modelWindspeedUpdated);
   }
 }
 

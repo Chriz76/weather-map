@@ -1,4 +1,5 @@
 import * as L from 'leaflet';
+import { EVENTS, emit } from '../utils/events';
 import type { Map as LeafletMap } from 'leaflet';
 
 const SHARE_ICON_SVG = `
@@ -29,7 +30,7 @@ export function registerShareView(map: LeafletMap): void {
       L.DomEvent.on(button, 'click', (e: Event) => {
         L.DomEvent.stopPropagation(e as Event);
         L.DomEvent.preventDefault(e as Event);
-        window.dispatchEvent(new CustomEvent('ui:share-request'));
+        emit(window, EVENTS.uiShareRequest);
       });
 
       return container;

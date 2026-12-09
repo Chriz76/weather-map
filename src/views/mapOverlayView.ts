@@ -1,4 +1,5 @@
 import { weatherProviderModel } from '../models/weatherProviderModel';
+import { EVENTS, on } from '../utils/events';
 import { uiStateModel } from '../models/uiStateModel';
 import { providers } from '../config';
 import { updateMapMarkerWindspeed, updateMapMarkerLocation, clearMarker } from './markerView';
@@ -71,15 +72,15 @@ export function registerMapOverlayView(map: LeafletMap, overlay: WindOverlayLike
   windOverlayInstance = overlay;
   overlayMap = map;
 
-  weatherProviderModel.addEventListener('model:windspeed-updated', () => {
+  on(weatherProviderModel, EVENTS.modelWindspeedUpdated, () => {
     if (weatherProviderModel.lastClickedLatLng) {
-      updateMapMarkerWindspeed(map, weatherProviderModel.windData as WindData | null, weatherProviderModel.pointModelCell);
+      updateMapMarkerWindspeed(map, weatherProviderModel.windData, weatherProviderModel.pointModelCell);
     } else {
       clearMarker(map);
     }
   });
 
-  weatherProviderModel.addEventListener('model:location-updated', () => {
+  on(weatherProviderModel, EVENTS.modelLocationUpdated, () => {
     const latLng = weatherProviderModel.lastClickedLatLng;
     if (latLng) {
       updateMapMarkerLocation(map, latLng.lat, latLng.lng, weatherProviderModel.pointModelCell);
@@ -88,7 +89,7 @@ export function registerMapOverlayView(map: LeafletMap, overlay: WindOverlayLike
     }
   });
 
-  uiStateModel.addEventListener('ui:overlay-url-updated', () => {
+  on(uiStateModel, EVENTS.uiOverlayUrlUpdated, () => {
     const url = uiStateModel.activeOverlayUrl;
 
     if (!url) {

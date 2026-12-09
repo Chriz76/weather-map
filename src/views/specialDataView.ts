@@ -1,4 +1,5 @@
 import { commonDataModel } from '../models/commonDataModel';
+import { EVENTS, on } from '../utils/events';
 import { uiStateModel } from '../models/uiStateModel';
 import { SPECIAL_DATA_TARGET, isSpecialDataTargetVisible } from '../utils/specialDataTarget';
 import type { Map as LeafletMap, LayerGroup, Marker, LatLngExpression, DivIcon } from 'leaflet';
@@ -62,8 +63,8 @@ export const specialDataView = (() => {
   function init(mapInstance: LeafletMap) {
     map = mapInstance;
     layerGroup = $L.layerGroup().addTo(map) as LayerGroup;
-    commonDataModel.addEventListener('model:special-data-updated', renderBadge as EventListener);
-    uiStateModel.addEventListener('ui:wind-measurements-visibility-changed', renderBadge as EventListener);
+  on(commonDataModel, EVENTS.modelSpecialDataUpdated, renderBadge);
+  on(uiStateModel, EVENTS.uiWindMeasurementsVisibilityChanged, renderBadge);
     map.on('move zoom moveend', renderBadge);
     renderBadge();
     return { refresh: renderBadge };

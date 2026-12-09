@@ -1,4 +1,5 @@
 import { uiStateModel } from '../models/uiStateModel';
+import { EVENTS, on } from '../utils/events';
 
 export function registerLoadingView(): void {
   const overlay = document.createElement('div');
@@ -24,7 +25,7 @@ export function registerLoadingView(): void {
 
   toggleSpinner(uiStateModel.isActiveLoading);
 
-  uiStateModel.addEventListener('ui:loading-changed', () => {
+  on(uiStateModel, EVENTS.uiLoadingChanged, () => {
     const isLoading = uiStateModel.isActiveLoading;
     const isModal = uiStateModel.isLoadingModal;
 

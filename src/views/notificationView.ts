@@ -1,4 +1,5 @@
 import { weatherProviderModel } from '../models/weatherProviderModel';
+import { EVENTS, on } from '../utils/events';
 
 export function registerNotificationView(): void {
   const notificationEl = document.createElement('div');
@@ -65,7 +66,7 @@ export function registerNotificationView(): void {
       showNotification({
         message: weatherProviderModel.apiMismatchError,
         isModal: true,
-        action: { event: 'app:reload-requested', text: 'Reload App' }
+        action: { event: EVENTS.appReloadRequested, text: 'Reload App' }
       });
       return;
     }
@@ -74,7 +75,7 @@ export function registerNotificationView(): void {
       showNotification({
         message: weatherProviderModel.startupError,
         isModal: true,
-        action: { event: 'app:startup-retry', text: 'Retry' }
+        action: { event: EVENTS.appStartupRetry, text: 'Retry' }
       });
       return;
     }
@@ -90,7 +91,7 @@ export function registerNotificationView(): void {
       return;
     }
 
-    showNotification({ message: 'Error loading data.', isModal: false, action: { event: 'ui:notification-retry', text: 'Retry' } });
+    showNotification({ message: 'Error loading data.', isModal: false, action: { event: EVENTS.uiNotificationRetry, text: 'Retry' } });
   };
 
   const hideNotification = () => {
@@ -112,5 +113,5 @@ export function registerNotificationView(): void {
 
   const onLoadErrorChanged = () => render();
 
-  weatherProviderModel.addEventListener('model:load-error-changed', onLoadErrorChanged as EventListener);
+  on(weatherProviderModel, EVENTS.modelLoadErrorChanged, onLoadErrorChanged);
 }

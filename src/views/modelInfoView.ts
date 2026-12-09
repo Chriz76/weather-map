@@ -1,4 +1,5 @@
 import { formatToDateTime, addMinutesToIso, formatToTime } from '../utils/time';
+import { EVENTS, emit, on } from '../utils/events';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import { logger } from '../utils/logger';
 
@@ -11,12 +12,12 @@ export function registerModelInfoView(map: LeafletMap): void {
   if (infoEl.innerText === '--' || !infoEl.innerText) infoEl.innerText = 'Model run: Loading...';
   if (!infoEl.hasAttribute('tabindex')) infoEl.setAttribute('tabindex', '0');
 
-  function dispatchModelInfoClicked() { window.dispatchEvent(new CustomEvent('ui:model-info-clicked')); }
+  function dispatchModelInfoClicked() { emit(window, EVENTS.uiModelInfoClicked); }
 
   infoEl.addEventListener('click', (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); dispatchModelInfoClicked(); });
   infoEl.addEventListener('keydown', (ev: KeyboardEvent) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); dispatchModelInfoClicked(); } });
 
-  weatherProviderModel.addEventListener('model:model-metadata-updated', () => {
+  on(weatherProviderModel, EVENTS.modelMetadataUpdated, () => {
     try {
       let displayStr = '';
 

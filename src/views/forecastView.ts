@@ -1,4 +1,5 @@
 import * as L from 'leaflet';
+import { EVENTS, emit } from '../utils/events';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import * as timeUtils from '../utils/time';
 import * as weatherCodes from '../utils/weatherCodes';
@@ -68,18 +69,18 @@ class ForecastControl extends L.Control {
       const timeKey = cell.getAttribute('data-time');
       if (!timeKey) return;
       const matchedIdx = timeUtils.findMatchingTimestampIndexBy(weatherProviderModel.availableTimestamps, timeKey, (item) => item);
-      if (matchedIdx >= 0) window.dispatchEvent(new CustomEvent('ui:timeline-change', { detail: { index: matchedIdx } }));
+      if (matchedIdx >= 0) emit(window, EVENTS.uiTimelineChange, { index: matchedIdx });
     });
 
-    weatherProviderModel.addEventListener('model:forecast-data-updated', this.handleForecastDataUpdated);
-    weatherProviderModel.addEventListener('model:timestamp-index-updated', this.handleTimestampIndexUpdated);
+    weatherProviderModel.addEventListener(EVENTS.modelForecastDataUpdated, this.handleForecastDataUpdated);
+    weatherProviderModel.addEventListener(EVENTS.modelTimestampIndexUpdated, this.handleTimestampIndexUpdated);
 
     return container;
   }
 
   onRemove(): void {
-    weatherProviderModel.removeEventListener('model:forecast-data-updated', this.handleForecastDataUpdated);
-    weatherProviderModel.removeEventListener('model:timestamp-index-updated', this.handleTimestampIndexUpdated);
+    weatherProviderModel.removeEventListener(EVENTS.modelForecastDataUpdated, this.handleForecastDataUpdated);
+    weatherProviderModel.removeEventListener(EVENTS.modelTimestampIndexUpdated, this.handleTimestampIndexUpdated);
     this.container = null;
     this.renderedForecast = null;
   }

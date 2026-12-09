@@ -1,4 +1,5 @@
 import { uiStateModel } from '../models/uiStateModel';
+import { EVENTS, emit, on } from '../utils/events';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import { providers } from '../config';
 
@@ -68,12 +69,12 @@ export function registerWindToggleView(map: LeafletMap): void {
         // Nothing to toggle for a model area without a station source.
         if (!hasMeasurements()) return;
         const requested = !uiStateModel.showWindMeasurements;
-        window.dispatchEvent(new CustomEvent('ui:wind-toggle-clicked', { detail: { show: requested } }));
+        emit(window, EVENTS.uiWindToggleClicked, { show: requested });
       });
 
-      weatherProviderModel.addEventListener('model:provider-changed', () => applyAvailability(button));
+      on(weatherProviderModel, EVENTS.modelProviderChanged, () => applyAvailability(button));
 
-      uiStateModel.addEventListener('ui:wind-measurements-visibility-changed', () => {
+      on(uiStateModel, EVENTS.uiWindMeasurementsVisibilityChanged, () => {
         const visible = uiStateModel.showWindMeasurements;
         button.innerHTML = renderIcon();
         button.setAttribute('aria-pressed', String(visible));
