@@ -4,7 +4,8 @@ import { weatherProviderModel } from '../models/weatherProviderModel';
 import { uiStateModel } from '../models/uiStateModel';
 import { providers } from '../config';
 import * as geoBounds from '../utils/geoBounds';
-import { syncAppWithServerAction, ApiMismatchError, IndexLoadError, OverlayLoadError } from './actions';
+import { syncAppWithServerAction } from './actions';
+import { ApiMismatchError, IndexLoadError, OverlayLoadError } from '../errors';
 import { updateStationsOnMapAction } from './updateStationsOnMapAction';
 import { updateSpecialDataOnMapAction } from './updateSpecialDataOnMapAction';
 import { logger } from '../utils/logger';
@@ -14,6 +15,14 @@ import type { Map as LeafletMap } from 'leaflet';
 const POLL_INTERVAL_MS = 5 * 60 * 1000;
 
 let isSyncing = false;
+/**
+ * Request that arrived while a sync was running, or null.
+ *
+ * A provider switch or a resume must not be lost: the running sync may still be fetching for the
+ * previous provider, and its result is discarded in that case (`actions.syncAppWithServerAction`).
+ * The queued parameters are repeated once the running sync is done.
+ */
+let pendingSync: { force: boolean; prevActiveTimestamp: string | null } | null = null;
 let isInitialized = false;
 let pollTimer: number | null = null;
 let appMap: LeafletMap | null = null;
@@ -39,7 +48,8 @@ function stopPolling() {
 async function safeSyncApp(isInitial = false, forceArg = false, prevActiveTimestamp: string | null = null) {
   logger.debug(`diagnostic: safeSyncApp called (isInitial=${isInitial}) - isSyncing=${isSyncing}, isInitialized=${isInitialized}`);
   if (isSyncing) {
-    logger.debug('Sync blocked: another sync process is already running.');
+    pendingSync = { force: forceArg, prevActiveTimestamp };
+    logger.debug('Sync queued: another sync process is already running.');
     return;
   }
 
@@ -67,16 +77,15 @@ async function safeSyncApp(isInitial = false, forceArg = false, prevActiveTimest
   } catch (error: unknown) {
     logger.error('Error during app sync:', error);
     const errMsg = error instanceof Error ? error.message : String(error);
-    const isApiMismatch = error instanceof ApiMismatchError;
 
-    if (isApiMismatch) {
-      const version = (error as ApiMismatchError).version || '';
+    if (error instanceof ApiMismatchError) {
+      const version = error.version || '';
       weatherProviderModel.setApiMismatchError(`A new App version is available (v${version}).\n\nPlease reload the page to use the application as usual.`);
     } else {
       if (error instanceof IndexLoadError) {
-        weatherProviderModel.setIndexLoadError((error as IndexLoadError).detail ?? errMsg);
+        weatherProviderModel.setIndexLoadError(error.detail ?? errMsg);
       } else if (error instanceof OverlayLoadError) {
-        weatherProviderModel.setOverlayLoadError((error as OverlayLoadError).detail ?? errMsg);
+        weatherProviderModel.setOverlayLoadError(error.detail ?? errMsg);
       }
 
       if (isInitial) {
@@ -90,6 +99,13 @@ async function safeSyncApp(isInitial = false, forceArg = false, prevActiveTimest
   }
 
   isSyncing = false;
+
+  if (pendingSync) {
+    const queued = pendingSync;
+    pendingSync = null;
+    logger.info('🔁 Running the queued sync.', queued);
+    await safeSyncApp(false, queued.force, queued.prevActiveTimestamp);
+  }
 }
 
 async function triggerSyncAndPoll(force = false, prevActiveTimestamp: string | null = null) {

@@ -14,6 +14,8 @@ import * as windTileService from '../services/windTileService';
 import * as windTileGeometry from '../utils/windTileGeometry';
 import * as tilePyramid from '../utils/tilePyramid';
 import * as webgl from '../utils/webgl';
+import { windArrowStyle } from '../utils/windArrowStyle';
+import { windBands } from '../utils/windBands';
 import { logger } from '../utils/logger';
 import type { TileCoverage } from '../types';
 
@@ -56,36 +58,8 @@ const TILE_EXTENT: [number, number, number, number] = [-180, -85.051129, 180, 85
  * spacing constant.
  */
 const ARROW_STRIDE_BASE = 4 * Math.pow(2, TILE_ZOOM_OFFSET);
-/** Uniform scale applied to the arrow icon. */
-const ARROW_SIZE_SCALE = 0.7;
 /** Opacity of the wind field, the value the former image overlay used. */
 const FIELD_OPACITY = 0.55;
-/** 1 m/s in knots. */
-const MS_TO_KNOTS = 1.9438445;
-
-/** Arrow icon, matching the archive-based overlay so both providers look the same. */
-const ARROW_ICON_URL = `data:image/svg+xml;utf8,${encodeURIComponent(`
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 80" width="40" height="80">
-    <defs>
-      <filter id="windTileGlow" x="-100%" y="-100%" width="300%" height="300%">
-        <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur" />
-        <feComponentTransfer in="blur" result="boost">
-          <feFuncA type="linear" slope="3"/>
-        </feComponentTransfer>
-        <feMerge>
-          <feMergeNode in="boost" />
-          <feMergeNode in="SourceGraphic" />
-        </feMerge>
-      </filter>
-    </defs>
-    <g filter="url(#windTileGlow)">
-      <path d="M 7 22 L 20 8 L 33 22 M 20 8 L 20 72" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
-    </g>
-    <path d="M 7 22 L 20 8 L 33 22 M 20 8 L 20 72" fill="none" stroke="#1c1e22" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-  </svg>
-`)}`;
-
-const ARROW_ICON_MAPPING = { arrow: { x: 0, y: 0, width: 40, height: 80, mask: false } };
 
 /**
  * Lattice anchor of the active pyramid: south-west corner of the index `bounds` block.
@@ -120,24 +94,6 @@ function clearLayers(reason: string): void {
  *  fragment shader needs one texture tap per fragment.
  * ------------------------------------------------------------------------- */
 
-/** Band colours of css/forecast-view.css (`.w-under-3` ... `.w-over-25`), lowest band first. */
-const KNOTS_COLORS: ReadonlyArray<readonly [number, number, number]> = [
-  [230, 255, 255], // <= 3 kn
-  [0, 191, 255],   // <= 5 kn
-  [0, 255, 204],   // <= 6 kn
-  [0, 204, 0],     // <= 7 kn
-  [153, 255, 0],   // <= 8 kn
-  [255, 255, 0],   // <= 9 kn
-  [209, 158, 0],   // <= 10 kn
-  [255, 85, 0],    // <= 12 kn
-  [255, 0, 0],     // <= 15 kn
-  [255, 51, 153],  // <= 20 kn
-  [153, 0, 204],   // <= 25 kn
-  [0, 0, 255]      // > 25 kn
-];
-
-const BAND_COUNT = KNOTS_COLORS.length;
-
 let paletteTexture: Texture | null = null;
 let paletteDevice: Device | null = null;
 
@@ -150,16 +106,10 @@ let paletteDevice: Device | null = null;
 function getPaletteTexture(device: Device): Texture {
   if (paletteTexture && paletteDevice === device) return paletteTexture;
 
-  const data = new Uint8Array(BAND_COUNT * 4);
-  KNOTS_COLORS.forEach((color, index) => {
-    data[index * 4] = color[0];
-    data[index * 4 + 1] = color[1];
-    data[index * 4 + 2] = color[2];
-    data[index * 4 + 3] = 255;
-  });
+  const data = windBands.paletteData();
 
   paletteTexture = device.createTexture({
-    width: BAND_COUNT,
+    width: windBands.count,
     height: 1,
     format: 'rgba8unorm',
     data,
@@ -304,24 +254,12 @@ uniform sampler2D uPalette;
 in vec2 vTexCoord;
 out vec4 fragColor;
 
-// Band boundaries in knots - keep in sync with KNOTS_COLORS above.
-void bandRange(float kn, out float lo, out float hi, out float band) {
-  lo =  0.0; hi =  3.0; band =  0.0;
-  if (kn >=  3.0) { lo =  3.0; hi =  5.0; band =  1.0; }
-  if (kn >=  5.0) { lo =  5.0; hi =  6.0; band =  2.0; }
-  if (kn >=  6.0) { lo =  6.0; hi =  7.0; band =  3.0; }
-  if (kn >=  7.0) { lo =  7.0; hi =  8.0; band =  4.0; }
-  if (kn >=  8.0) { lo =  8.0; hi =  9.0; band =  5.0; }
-  if (kn >=  9.0) { lo =  9.0; hi = 10.0; band =  6.0; }
-  if (kn >= 10.0) { lo = 10.0; hi = 12.0; band =  7.0; }
-  if (kn >= 12.0) { lo = 12.0; hi = 15.0; band =  8.0; }
-  if (kn >= 15.0) { lo = 15.0; hi = 20.0; band =  9.0; }
-  if (kn >= 20.0) { lo = 20.0; hi = 25.0; band = 10.0; }
-  if (kn >= 25.0) { lo = 25.0; hi = 200.0; band = 11.0; }
-}
+// Band boundaries are generated from the shared band table in utils/windBands, so the palette,
+// the forecast table and this lookup cannot drift apart.
+${windBands.bandRangeGlsl()}
 
 vec3 bandColor(float band) {
-  return texture(uPalette, vec2((band + 0.5) / 12.0, 0.5)).rgb;
+  return texture(uPalette, vec2((band + 0.5) / windField.uBands, 0.5)).rgb;
 }
 
 void main(void) {
@@ -369,7 +307,7 @@ void main(void) {
   float delta = fwidth(bandC) * 0.75;
   float position = fract(bandC);
   float edge = smoothstep(1.0 - delta, 1.0 + delta, position);
-  vec3 finalColor = mix(bandColor(band), bandColor(min(band + 1.0, 11.0)), edge);
+  vec3 finalColor = mix(bandColor(band), bandColor(min(band + 1.0, windField.uBands - 1.0)), edge);
 
   fragColor = vec4(finalColor, windField.uOpacity * coverage);
 }
@@ -451,8 +389,8 @@ class WindTileLayer extends Layer<WindTileLayerProps> {
         uCiMin: ciMin,
         uCiMax: ciMax,
         uOpacity: fieldOpacity,
-        uMsToKn: MS_TO_KNOTS,
-        uBands: 1,
+        uMsToKn: windArrowStyle.msToKnots,
+        uBands: windBands.count,
         // luma.gl routes non-numeric values to the texture bindings by name.
         uTexture: texture,
         uPalette: getPaletteTexture(this.context.device)
@@ -535,14 +473,14 @@ function createArrowLayer(points: windTileService.WindTilePoint[], id: string): 
   return new IconLayer<windTileService.WindTilePoint>({
     id: `${id}-arrows`,
     data: points,
-    iconAtlas: ARROW_ICON_URL,
-    iconMapping: ARROW_ICON_MAPPING,
+    iconAtlas: windArrowStyle.iconUrl,
+    iconMapping: windArrowStyle.iconMapping,
     getIcon: () => 'arrow',
     getPosition: (point) => point.position,
     getAngle: (point) => 180 - point.angle,
     // Icons grow with the wind speed, starting at a legible minimum.
-    getSize: (point) => Math.min(Math.max(8, 8 + Math.sqrt(Math.max(0, point.speed * MS_TO_KNOTS - 3)) * 4.8), 30),
-    sizeScale: ARROW_SIZE_SCALE,
+    getSize: (point) => windArrowStyle.iconSize(point.speed),
+    sizeScale: windArrowStyle.sizeScale,
     sizeUnits: 'pixels',
     billboard: false,
     pickable: false
@@ -593,12 +531,22 @@ function createWindTileLayer(
       const archiveX = index.x >> dz;
       const archiveY = index.y >> dz;
 
-      if (!tilePyramid.isTileCovered(coverage, archiveZ, archiveX, archiveY)) return null;
+      logger.debug('[windTileOverlayView] getTileData', { z: index.z, x: index.x, y: index.y, archiveZ, archiveX, archiveY });
+
+      if (!tilePyramid.isTileCovered(coverage, archiveZ, archiveX, archiveY)) {
+        logger.debug('[windTileOverlayView] tile outside coverage', { archiveZ, archiveX, archiveY });
+        return null;
+      }
       return await windTileService.getTileGrid(urlTemplate, archiveZ, archiveX, archiveY, signal, format);
     },
     renderSubLayers: (props) => {
       const quad = windTileGeometry.resolveTileQuad(props.data, props.tile);
-      if (!quad) return null;
+      if (!quad) {
+        // A null quad means "nothing to draw here": a missing tile, or a payload this build
+        // cannot place. Logged because it is otherwise indistinguishable from a blank overlay.
+        logger.debug('[windTileOverlayView] no quad for tile', { id: props.id, hasData: props.data !== null });
+        return null;
+      }
 
       const stride = windTileGeometry.arrowStride(props.tile.index.z, archiveMaxZoom, ARROW_STRIDE_BASE);
       const points = windTileService.gridToPoints(quad.grid, stride, anchor, {

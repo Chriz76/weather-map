@@ -35,12 +35,25 @@ export function tileFolderTimestamp(timestamp: string): string {
  * @returns Absolute URL template that still contains `{z}`, `{x}` and `{y}`.
  */
 export function buildTileUrlTemplate(root: string, template: string, tileFolder: string): string {
-  const resolved = template.replace(/\{timestamp\}/g, tileFolder);
-  if (ABSOLUTE_URL.test(resolved)) return resolved;
+  return resolveProviderUrl(root, template.replace(/\{timestamp\}/g, tileFolder));
+}
+
+/**
+ * Resolves a provider-relative URL against the provider root.
+ *
+ * Everything a provider publishes (`index.json`, `<timestamp>Z.webp`, the arrow archive, the tile
+ * pyramid) is addressed relative to its `baseUrl`, so the join lives here instead of being
+ * re-implemented per service. Absolute inputs pass through unchanged.
+ * @param root Provider root URL; trailing slashes are ignored.
+ * @param path Provider-relative path or an absolute URL.
+ * @returns Absolute URL.
+ */
+export function resolveProviderUrl(root: string, path: string): string {
+  if (ABSOLUTE_URL.test(path)) return path;
 
   const base = root.replace(/\/+$/, '');
-  const path = resolved.replace(/^\/+/, '');
-  return path ? `${base}/${path}` : base;
+  const relative = path.replace(/^\/+/, '');
+  return relative ? `${base}/${relative}` : base;
 }
 
 /**

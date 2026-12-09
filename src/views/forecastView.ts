@@ -2,6 +2,7 @@ import * as L from 'leaflet';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import * as timeUtils from '../utils/time';
 import * as weatherCodes from '../utils/weatherCodes';
+import { windBands } from '../utils/windBands';
 import type { Map as LeafletMap } from 'leaflet';
 import type { ForecastItem } from '../types';
 
@@ -114,21 +115,6 @@ class ForecastControl extends L.Control {
     const weatherRow = container.querySelector('.forecast-view__row-weather') as HTMLElement | null;
     if (!headerRow || !valuesRow || !gustsRow || !directionRow || !weatherRow) return;
 
-    function getColorClass(wind: number): string {
-      if (wind < 3.0) return 'w-under-3';
-      if (wind < 5.0) return 'w-under-5';
-      if (wind < 6.0) return 'w-under-6';
-      if (wind < 7.0) return 'w-under-7';
-      if (wind < 8.0) return 'w-under-8';
-      if (wind < 9.0) return 'w-under-9';
-      if (wind < 10.0) return 'w-under-10';
-      if (wind < 12) return 'w-under-12';
-      if (wind < 15) return 'w-under-15';
-      if (wind < 20) return 'w-under-20';
-      if (wind < 25) return 'w-under-25';
-      return 'w-over-25';
-    }
-
     let headerHtml = '';
     let valuesHtml = '';
     let gustsHtml = '';
@@ -137,9 +123,9 @@ class ForecastControl extends L.Control {
     let hasWeatherCodes = false;
 
     forecast.forEach((item: ForecastItem) => {
-      const colorClass = getColorClass(item.wind ?? 0);
+      const colorClass = windBands.classFor(item.wind ?? 0);
       const formattedValue = (item.wind == null) ? '--' : (item.wind >= 10 ? Math.round(item.wind) : item.wind.toFixed(1));
-      const gustColorClass = getColorClass(item.gust ?? 0);
+      const gustColorClass = windBands.classFor(item.gust ?? 0);
       const formattedGust = (item.gust == null) ? '--' : (item.gust >= 10 ? Math.round(item.gust) : item.gust.toFixed(1));
       const directionIcon = renderDirectionIcon(item.direction);
       const displayHour = (typeof item.hour === 'string' && item.hour.indexOf(':') !== -1) ? item.hour : `${item.hour}h`;

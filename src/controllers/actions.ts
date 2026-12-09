@@ -2,47 +2,12 @@ import { EXPECTED_API_VERSION, providers } from '../config';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import { uiStateModel } from '../models/uiStateModel';
 import { weatherService } from '../services/weatherService';
+import { ApiMismatchError, IndexLoadError, LocationLoadError, OverlayLoadError } from '../errors';
 import { loadingSpinnerController } from './loadingSpinnerController';
 import { toastController } from './toastController';
 import { logger } from '../utils/logger';
 import * as versionUtils from '../utils/version';
 import type { IndexData, LatLng, PointForecast } from '../types';
-
-export class ApiMismatchError extends Error {
-  version: string | undefined;
-  constructor(version?: string) {
-    super(`API_VERSION_MISMATCH:${version}`);
-    this.name = 'ApiMismatchError';
-    this.version = version;
-  }
-}
-
-export class IndexLoadError extends Error {
-  detail: string | undefined;
-  constructor(message?: string) {
-    super(`INDEX_LOAD_FAILED: ${message}`);
-    this.name = 'IndexLoadError';
-    this.detail = message;
-  }
-}
-
-export class LocationLoadError extends Error {
-  detail: string | undefined;
-  constructor(message?: string) {
-    super(`LOAD_LOCATION_FAILED: ${message}`);
-    this.name = 'LocationLoadError';
-    this.detail = message;
-  }
-}
-
-export class OverlayLoadError extends Error {
-  detail: string | undefined;
-  constructor(message?: string) {
-    super(`OVERLAY_FETCH_FAILED: ${message}`);
-    this.name = 'OverlayLoadError';
-    this.detail = message;
-  }
-}
 
 let currentOverlayBlobUrl: string | null = null;
 
@@ -66,8 +31,8 @@ export async function updateOverlayForTimestampAction(timestamp: string | null):
   try {
     const overlayUrl = await fetchWeatherOverlayUrl(timestamp);
     uiStateModel.setActiveOverlayUrl(overlayUrl);
-    } catch (e: unknown) {
-      const errMsg = e instanceof Error ? e.message : String(e);
+  } catch (e: unknown) {
+    const errMsg = e instanceof Error ? e.message : String(e);
     logger.error('❌ Error fetching overlay (first attempt):', errMsg);
 
     try {
@@ -161,6 +126,15 @@ async function withRetry<T>(label: string, fn: () => Promise<T>, attempts = 2): 
 }
 
 export async function syncAppWithServerAction(background = true, force = false, prevActiveTimestamp: string | null = null): Promise<void> {
+  // A sync spans several awaits (index fetch, point load, overlay fetch). The active provider can
+  // change in between: the switch fires its own sync, but the `isSyncing` guard in the lifecycle
+  // controller drops it while this one is still running. Every step therefore re-checks whether
+  // the provider this run started for is still the active one - otherwise the slower sync applies
+  // one model's index to another, which leaves the new provider without tile metadata and with an
+  // empty wind overlay until the next reload.
+  const providerId = weatherProviderModel.getActiveProviderId();
+  const isStale = (): boolean => weatherProviderModel.getActiveProviderId() !== providerId;
+
   // Only the index fetch is retried as a step, so a retry does not re-run the
   // point load or the overlay fetch, nor emit the model metadata events twice.
   let indexData: IndexData;
@@ -169,6 +143,14 @@ export async function syncAppWithServerAction(background = true, force = false, 
   } catch (fetchErr: unknown) {
     const fetchErrMsg = fetchErr instanceof Error ? fetchErr.message : String(fetchErr);
     throw new IndexLoadError(fetchErrMsg);
+  }
+
+  if (isStale()) {
+    logger.info('🛑 [SYNC DISCARD] Provider changed while the index was loading; result dropped.', {
+      startedFor: providerId,
+      activeProvider: weatherProviderModel.getActiveProviderId()
+    });
+    return;
   }
 
   weatherProviderModel.setLastIndexSync(new Date());
@@ -207,12 +189,23 @@ export async function syncAppWithServerAction(background = true, force = false, 
       await withRetry('point load', () => loadWeatherDataForLocationAction(latLng));
     } catch (locErr: unknown) {
       // Only drop the selection when the user did not click another point meanwhile.
-      if (weatherProviderModel.lastClickedLatLng === latLng) {
+      if (!isStale() && weatherProviderModel.lastClickedLatLng === latLng) {
         logger.warn('Selected point could not be loaded; dropping the selection.', locErr);
         weatherProviderModel.removePointData();
         toastController.showToast({ message: 'Selected location could not be loaded or is outside the model area.' }, 5000);
       }
     }
+  }
+
+  // The overlay is resolved for the active provider, so the index this run started with has to
+  // still belong to it. A switch during the point load would otherwise draw the previous model's
+  // image or skip the new one.
+  if (isStale()) {
+    logger.info('🛑 [SYNC DISCARD] Provider changed while the point was loading; overlay update skipped.', {
+      startedFor: providerId,
+      activeProvider: weatherProviderModel.getActiveProviderId()
+    });
+    return;
   }
 
   await updateOverlayForTimestampAction(weatherProviderModel.activeTimestamp);

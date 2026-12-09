@@ -2,6 +2,7 @@ import { Deck, MapView } from '@deck.gl/core';
 import type { DeckProps } from '@deck.gl/core';
 import type { Map as LeafletMap } from 'leaflet';
 import * as L from 'leaflet';
+import { logger } from './logger';
 
 export interface ILeafletDeckOverlayOptions {
   className?: string;
@@ -75,6 +76,13 @@ export class LeafletDeckOverlay extends L.Layer {
       viewState: this.getViewState()
     });
 
+    logger.debug('[LeafletDeckOverlay] initialized', {
+      className: this.className,
+      width: size.x,
+      height: size.y,
+      viewState: this.getViewState()
+    });
+
     if (this.pendingLayers) {
       this.setLayers(this.pendingLayers);
       this.pendingLayers = null;
@@ -128,9 +136,11 @@ export class LeafletDeckOverlay extends L.Layer {
 
     try {
       this.deck.setProps({ layers });
-    } catch {
-      // deck.gl rejects layer updates while it is tearing down. Ignoring is safe because the
-      // next setLayers call re-applies the current layers.
+    } catch (error: unknown) {
+      // deck.gl rejects layer updates while it is tearing down; the next setLayers call
+      // re-applies the layers. Logged at warn level because a rejected layer would otherwise
+      // show up only as an empty overlay with no other symptom.
+      logger.warn('[LeafletDeckOverlay] setLayers rejected', error);
     }
   }
 
@@ -156,14 +166,19 @@ export class LeafletDeckOverlay extends L.Layer {
 
     // While Leaflet runs an animated zoom the container is scaled via CSS transform
     // (see onZoomAnim/updateTransform), so deck's view props must be left untouched.
-    if (LeafletDeckOverlay.isMapAnimatingZoom(this.mapInstance)) return;
+    if (LeafletDeckOverlay.isMapAnimatingZoom(this.mapInstance)) {
+      logger.debug('[LeafletDeckOverlay] view sync skipped while a zoom animation runs');
+      return;
+    }
 
     const size = this.mapInstance.getSize();
+    const viewState = this.getViewState();
+    logger.debug('[LeafletDeckOverlay] view sync', { width: size.x, height: size.y, viewState });
 
     this.deck.setProps({
       width: size.x,
       height: size.y,
-      viewState: this.getViewState()
+      viewState
     });
   }
 

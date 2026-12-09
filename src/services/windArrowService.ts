@@ -1,69 +1,103 @@
 import { PMTiles } from 'pmtiles';
 import { logger } from '../utils/logger';
+import * as tilePyramid from '../utils/tilePyramid';
 import { providers as providerConfig } from '../config';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 
+type PmWithClose = PMTiles & { close?: () => void };
+type BufferLike = { buffer: ArrayBuffer; byteOffset?: number; byteLength?: number };
+
+/** Open archives, least recently used first (`Map` keeps insertion order). */
+const pmCache = new Map<string, PmWithClose>();
+/** Number of archives kept open; each one holds a header and a directory cache. */
+const CACHE_LIMIT = 20;
+
+/**
+ * Session-wide cache-busting parameter.
+ *
+ * The raster providers publish `<timestamp>Z_dir.pmtiles` directly under their root, so the URL
+ * does NOT contain the model run: a new run republishes the same path with different bytes. The
+ * buster is what keeps the browser from answering range requests with the previous run's tiles.
+ */
 const CACHE_BUSTER = `cb=${Date.now()}`;
 
+/**
+ * Tag of the run the app currently shows, as a query parameter.
+ *
+ * Falls back to the current time when the index publishes no `generated_at`, and never throws: a
+ * missing tag must not break the arrow layer.
+ * @returns URL-encoded `g=<generated_at>` parameter value.
+ */
 function getGeneratedTag(): string {
   try {
-    const gen = weatherProviderModel.modelGeneratedAt;
-    return encodeURIComponent(gen ?? String(Date.now()));
-  } catch (e) {
+    return encodeURIComponent(weatherProviderModel.modelGeneratedAt ?? String(Date.now()));
+  } catch {
     return String(Date.now());
   }
 }
 
-type PmWithClose = PMTiles & { close?: () => void };
-type BufferLike = { buffer: ArrayBuffer; byteOffset?: number; byteLength?: number };
-const pmCache = new Map<string, PmWithClose>();
-const USAGE_ORDER: string[] = [];
-const CACHE_LIMIT = 20;
-
-function urlWithCacheBuster(pmUrl: string): string {
-  const g = `g=${getGeneratedTag()}`;
-  const cb = `${CACHE_BUSTER}`;
-  if (pmUrl.includes('?')) return `${pmUrl}&${g}&${cb}`;
-  return `${pmUrl}?${g}&${cb}`;
+/**
+ * Appends the run tag and the cache buster to an archive URL.
+ * @param resolvedUrl Absolute archive URL.
+ * @returns URL with `g` and `cb` query parameters.
+ */
+function urlWithCacheBuster(resolvedUrl: string): string {
+  const params = `g=${getGeneratedTag()}&${CACHE_BUSTER}`;
+  return resolvedUrl.includes('?') ? `${resolvedUrl}&${params}` : `${resolvedUrl}?${params}`;
 }
 
+/**
+ * Resolves the archive path of the active provider against its root URL.
+ *
+ * The arrow view passes `/<timestamp>Z_dir.pmtiles`, which is relative to the provider root.
+ * @param pmUrl Archive path as handed in by the view.
+ * @returns Absolute archive URL without cache parameters.
+ */
 function resolvePmUrl(pmUrl: string): string {
-  // If already absolute, return as-is
-  if (/^https?:\/\//i.test(pmUrl) || pmUrl.startsWith('//')) return pmUrl;
-
-  const activeId = weatherProviderModel.getActiveProviderId();
-  const cfg = providerConfig[activeId] as Record<string, unknown> | undefined;
-  const baseUrl = cfg && typeof cfg.baseUrl === 'string' ? cfg.baseUrl : '';
-
-  if (!baseUrl) return pmUrl;
-
-  // Join baseUrl and pmUrl without duplicating slashes
-  if (pmUrl.startsWith('/')) {
-    return baseUrl.endsWith('/') ? baseUrl.slice(0, -1) + pmUrl : baseUrl + pmUrl;
-  }
-  return baseUrl.endsWith('/') ? baseUrl + pmUrl : baseUrl + '/' + pmUrl;
+  const baseUrl = providerConfig[weatherProviderModel.getActiveProviderId()]?.baseUrl;
+  return baseUrl ? tilePyramid.resolveProviderUrl(baseUrl, pmUrl) : pmUrl;
 }
 
-function getPm(pmUrl: string) {
-  const resolvedUrl = resolvePmUrl(pmUrl);
-  const key = urlWithCacheBuster(resolvedUrl);
-  let pm = pmCache.get(key);
-  if (!pm) {
-    pm = new PMTiles(key);
-    pmCache.set(key, pm);
+/**
+ * Closes an archive and swallows failures.
+ *
+ * Closing only releases the range caches of the reader; a failure here must never break the tile
+ * pipeline, so the error is dropped on purpose.
+ * @param pm Archive to close, may be undefined.
+ */
+function closePm(pm: PmWithClose | undefined): void {
+  if (!pm || typeof pm.close !== 'function') return;
+  try {
+    pm.close();
+  } catch {
+    // Ignored on purpose, see above.
+  }
+}
+
+/**
+ * Returns the open archive of a URL, opening and caching it on first use.
+ *
+ * Least recently used archives are closed once {@link CACHE_LIMIT} is exceeded. Re-inserting a
+ * hit moves it to the end of the map, which is what makes the order a real LRU order.
+ * @param cacheUrl Absolute archive URL including the cache parameters.
+ * @returns The cached or newly created archive reader.
+ */
+function getPm(cacheUrl: string): PmWithClose {
+  const cached = pmCache.get(cacheUrl);
+  if (cached) {
+    pmCache.delete(cacheUrl);
+    pmCache.set(cacheUrl, cached);
+    return cached;
   }
 
-  const idx = USAGE_ORDER.indexOf(key);
-  if (idx >= 0) USAGE_ORDER.splice(idx, 1);
-  USAGE_ORDER.push(key);
+  const pm: PmWithClose = new PMTiles(cacheUrl);
+  pmCache.set(cacheUrl, pm);
 
-  while (USAGE_ORDER.length > CACHE_LIMIT) {
-    const oldest = USAGE_ORDER.shift()!;
-    const p = pmCache.get(oldest);
-    if (p && typeof p.close === 'function') {
-      try { p.close(); } catch (e) { /* ignore */ }
-    }
-    pmCache.delete(oldest);
+  while (pmCache.size > CACHE_LIMIT) {
+    const oldest = pmCache.keys().next();
+    if (oldest.done) break;
+    closePm(pmCache.get(oldest.value));
+    pmCache.delete(oldest.value);
   }
 
   return pm;
@@ -99,7 +133,7 @@ export async function getTilePoints(
   signal?: AbortSignal
 ): Promise<Array<{ position: [number, number]; angle: number; speed: number }> | null> {
   const resolved = resolvePmUrl(pmUrl);
-  const key = urlWithCacheBuster(resolved);
+  const cacheUrl = urlWithCacheBuster(resolved);
 
   const maxAttempts = 2; // initial try + 1 retry
   const backoffMs = 300;
@@ -119,7 +153,7 @@ export async function getTilePoints(
     if (signal?.aborted) return null;
     let pm: PmWithClose | undefined;
     try {
-      pm = getPm(pmUrl);
+      pm = getPm(cacheUrl);
       const tileRes = await pm.getZxy(z, x, y);
       if (signal?.aborted) return null;
       if (!tileRes || tileRes.data == null) return [];
@@ -165,12 +199,8 @@ export async function getTilePoints(
 
       // On network-like errors, attempt retry after closing and removing cached pm
       if (isNetworkError(err)) {
-        try {
-          if (pm && typeof pm.close === 'function') pm.close();
-        } catch (e) { /* ignore close errors */ }
-        pmCache.delete(key);
-        const idx = USAGE_ORDER.indexOf(key);
-        if (idx >= 0) USAGE_ORDER.splice(idx, 1);
+        closePm(pm);
+        pmCache.delete(cacheUrl);
 
         if (attempt < maxAttempts) {
           // small backoff before retry
@@ -188,24 +218,12 @@ export async function getTilePoints(
 }
 
 export function disposePmtiles(pmUrl: string): void {
-  const key = urlWithCacheBuster(pmUrl);
-  const pm = pmCache.get(key);
-  if (pm) {
-    if (typeof pm.close === 'function') {
-      try { pm.close(); } catch (e) { /* ignore */ }
-    }
-    pmCache.delete(key);
-    const i = USAGE_ORDER.indexOf(key);
-    if (i >= 0) USAGE_ORDER.splice(i, 1);
-  }
+  const key = urlWithCacheBuster(resolvePmUrl(pmUrl));
+  closePm(pmCache.get(key));
+  pmCache.delete(key);
 }
 
 export function clearPmCache(): void {
-  pmCache.forEach((p) => {
-    if (p && typeof p.close === 'function') {
-      try { p.close(); } catch (e) { /* ignore */ }
-    }
-  });
+  pmCache.forEach((pm) => closePm(pm));
   pmCache.clear();
-  USAGE_ORDER.length = 0;
 }

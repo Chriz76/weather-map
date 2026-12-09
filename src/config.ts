@@ -152,7 +152,7 @@ export const providers: Record<string, ProviderConfig> = {
       endpoint: "https://api.open-meteo.com/v1/forecast",
       model: "knmi_harmonie_arome_europe",
       windContainer: "hourly",
-      window: { forecastHours: 30, pastHours: 2 }
+      window: { forecastHours: 30, pastHours: 6 }
     }
   },
   [HRRR]: {

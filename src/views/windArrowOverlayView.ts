@@ -1,12 +1,14 @@
 import { IconLayer } from '@deck.gl/layers';
+import type { IconLayerProps } from '@deck.gl/layers';
 import { TileLayer } from '@deck.gl/geo-layers';
 import type { Map as LeafletMap } from 'leaflet';
 import { LeafletDeckOverlay } from '../utils/leafletDeckOverlay';
-import { PMTiles } from 'pmtiles';
 import { providers } from '../config';
 import { getTilePoints } from '../services/windArrowService';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import { logger } from '../utils/logger';
+import * as webgl from '../utils/webgl';
+import { windArrowStyle } from '../utils/windArrowStyle';
 
 let overlayInstance: LeafletDeckOverlay | null = null;
 
@@ -19,26 +21,31 @@ let overlayInstance: LeafletDeckOverlay | null = null;
  */
 let hasArrowLayers = false;
 
-/**
- * Uniform scale applied to the arrow icon. Values below 1 shrink the arrows
- * proportionally (length and stroke thickness together) without touching the
- * speed-based size curve in `getSize`.
- */
-const ARROW_SIZE_SCALE = 0.7;
+/** One arrow sample of a decoded tile. */
+type WindPoint = { position: [number, number]; angle: number; speed: number };
 
 /**
- * deck.gl v9 renders exclusively through WebGL2. On browsers without WebGL2 support the
- * GPU device creation fails, so the overlay is skipped up front and the rest of the app
- * keeps working without wind arrows.
- * @returns `true` when a WebGL2 context can be created.
+ * Narrows the payload deck.gl hands to a sub layer to the arrow samples this layer can draw.
+ *
+ * The sub layer props are typed loosely, so the guard runs once per render instead of a cast at
+ * every accessor.
+ * @param value Payload of the tile.
+ * @returns The valid samples, or an empty list for an unexpected payload.
  */
-function isWebGL2Supported(): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl2'));
-  } catch {
-    return false;
-  }
+function toWindPoints(value: unknown): WindPoint[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.filter((entry): entry is WindPoint => {
+    if (typeof entry !== 'object' || entry === null) return false;
+    const candidate = entry as Record<string, unknown>;
+    const position = candidate.position;
+    return Array.isArray(position)
+      && position.length === 2
+      && typeof position[0] === 'number'
+      && typeof position[1] === 'number'
+      && typeof candidate.angle === 'number'
+      && typeof candidate.speed === 'number';
+  });
 }
 
 /**
@@ -60,12 +67,11 @@ function clearArrows(reason: string): void {
 
 function createTileLayer(pmUrl: string) {
   return new TileLayer({
-    // Feste ID beibehalten, damit deck.gl den Layer wiederverwendet
-    // und sanfte Übergänge ermöglicht
+    // Keep the id stable so deck.gl reuses the layer and animates its transitions.
     id: 'wind-arrow-tile-layer',
 
-    // WICHTIG: Signalisiert deck.gl, dass getTileData bei einer neuen pmUrl
-    // erneut ausgeführt und der Kachel-Cache invalidiert werden muss
+    // A new archive URL has to invalidate the tile cache: this is what makes deck.gl re-run
+    // `getTileData` for the new timestamp.
     updateTriggers: {
       getTileData: [pmUrl]
     },
@@ -91,71 +97,34 @@ function createTileLayer(pmUrl: string) {
     },
 
     renderSubLayers: (props: unknown) => {
-      const maybe = props as { data?: unknown };
-      const rawData = maybe.data;
+      const data = toWindPoints((props as { data?: unknown }).data);
+      // The sub layer props are typed with `unknown` data, while the accessors below are written
+      // against {@link WindPoint}; one cast here types all three of them.
+      const iconLayerProps = props as Partial<IconLayerProps<WindPoint>>;
 
-      type WindPoint = { position: [number, number]; angle: number; speed: number };
-      const isWindPoint = (v: unknown): v is WindPoint => {
-        if (typeof v !== 'object' || v === null) return false;
-        const obj = v as Record<string, unknown>;
-        const pos = obj.position;
-        return Array.isArray(pos) && pos.length === 2 && typeof pos[0] === 'number' && typeof pos[1] === 'number' && typeof obj.angle === 'number' && typeof obj.speed === 'number';
-      };
-
-      const data: WindPoint[] = Array.isArray(rawData) ? rawData.filter(isWindPoint) : [];
-
-      // The icon length is controlled by ARROW_SIZE_SCALE; these stroke widths
-      // only control how slim the shaft and outline look at that length.
-      const arrowSvg = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 80" width="40" height="80">
-          <defs>
-            <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
-              <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur" />
-              <feComponentTransfer in="blur" result="boost">
-                <feFuncA type="linear" slope="3"/>
-              </feComponentTransfer>
-              <feMerge>
-                <feMergeNode in="boost" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-          <g filter="url(#glow)">
-            <path d="M 7 22 L 20 8 L 33 22 M 20 8 L 20 72" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
-          </g>
-          <path d="M 7 22 L 20 8 L 33 22 M 20 8 L 20 72" fill="none" stroke="#1c1e22" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      `;
-      const iconUrl = `data:image/svg+xml;utf8,${encodeURIComponent(arrowSvg)}`;
-
-      const iconLayerProps = props as ConstructorParameters<typeof IconLayer>[0];
-
-      return new IconLayer(iconLayerProps, {
+      return new IconLayer<WindPoint>(iconLayerProps, {
         data,
-        iconAtlas: iconUrl,
-        iconMapping: { arrow: { x: 0, y: 0, width: 40, height: 80, mask: false } },
+        iconAtlas: windArrowStyle.iconUrl,
+        iconMapping: windArrowStyle.iconMapping,
         getIcon: () => 'arrow',
-        getPosition: (obj: unknown) => (obj as WindPoint).position,
-        getAngle: (obj: unknown) => 180 - (obj as WindPoint).angle,
-        getSize: (obj: unknown) => {
-          const p = obj as WindPoint;
-          return Math.min(Math.max(8, 8 + Math.sqrt(Math.max(0, p.speed * 1.94384 - 3)) * 4.8), 30);
-        },
+        getPosition: (point: WindPoint) => point.position,
+        getAngle: (point: WindPoint) => 180 - point.angle,
+        getSize: (point: WindPoint) => windArrowStyle.iconSize(point.speed),
 
-        // Update-Triggers für den Sublayer, wenn sich die Daten verändern
+        // Sub layer triggers, so the accessors are re-read for a new archive.
         updateTriggers: {
           getPosition: [pmUrl],
           getAngle: [pmUrl],
           getSize: [pmUrl]
         },
 
-        // Optionale softe Animation der Pfeile bei Änderungen (in ms)
+        // Soft animation of the arrows when the archive changes (in ms).
         transitions: {
           getAngle: 300,
           getSize: 300
         },
 
-        sizeScale: ARROW_SIZE_SCALE,
+        sizeScale: windArrowStyle.sizeScale,
         sizeUnits: 'pixels',
         billboard: false,
         pickable: false
@@ -175,7 +144,7 @@ export const windArrowOverlayView: IWindArrowOverlayView = {
 
     // Without WebGL2 deck.gl cannot create a GPU device. Skip the overlay entirely so the
     // map and all other layers keep working and only the wind arrows are missing.
-    if (!isWebGL2Supported()) {
+    if (!webgl.isWebGL2Supported()) {
       logger.warn('[windArrowOverlayView] WebGL2 not supported - wind arrow overlay disabled');
       return;
     }
