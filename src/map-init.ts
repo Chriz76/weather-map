@@ -71,9 +71,8 @@ export function initMap(): { map: Leaflet.Map | null; windOverlay: Leaflet.Image
     // Add zoom controls manually at top-right
     L.control.zoom({ position: 'topright' }).addTo(mapInstance);
 
-        // Erstelle ein eigenes Pane FÜR Popups außerhalb des mapPane, aber im
-        // mapContainer. Dadurch kann es einen höheren z-Index gegenüber Deck.gl
-        // besitzen und wir synchronisieren seine Pixel-Position bei jedem Move.
+        // Own pane for popups outside mapPane but inside the map container: it can carry a higher
+        // z-index than deck.gl, and its pixel position is resynchronised on every move.
         const mapContainerEl = mapInstance!.getContainer();
         const topPopupPane = mapInstance!.createPane('topPopupPane', mapContainerEl);
         topPopupPane.style.zIndex = '800';
@@ -84,13 +83,13 @@ export function initMap(): { map: Leaflet.Map | null; windOverlay: Leaflet.Image
             defaultPopupPane.style.zIndex = '810';
         }
 
-        // Erstelle ein eigenes Pane für Badges zwischen Labels und Popups
+        // Own pane for badges, stacked between labels and popups
         const topBadgesPane = mapInstance!.getPane('topBadgesPane') || mapInstance!.createPane('topBadgesPane', mapContainerEl);
         topBadgesPane.style.zIndex = '795';
-        // Badges müssen pointer events erhalten, damit Marker-Klicks funktionieren
+        // Badges need pointer events so marker clicks keep working
         topBadgesPane.style.pointerEvents = 'auto';
 
-        // Erstelle ein eigenes Pane für die Labels und setze es zwischen Overlay und Popups
+        // Own pane for labels, stacked between the overlay and the popups
         // Ensure label pane exists and is properly configured
         const topLabelPane = mapInstance!.getPane('topLabelPane') || mapInstance!.createPane('topLabelPane', mapContainerEl);
         // Put labels above overlays but below popups
@@ -99,8 +98,8 @@ export function initMap(): { map: Leaflet.Map | null; windOverlay: Leaflet.Image
         // Labels should not capture pointer events so map interactions still work
         topLabelPane.style.pointerEvents = 'none';
 
-        // Synchronisiere die pixel-Position des topPopupPane, topBadgesPane und topLabelPane mit der mapPane
-        // so dass Popups, Badges und Labels optisch an der gleichen Stelle bleiben während Panning/Drag.
+        // Keep the pixel position of topPopupPane, topBadgesPane and topLabelPane in sync with the
+        // mapPane, so popups, badges and labels stay visually anchored while panning/dragging.
         const syncTopPopupPane = () => {
             const mapPanePos = L.DomUtil.getPosition(mapInstance!.getPanes().mapPane);
             const pos = mapPanePos || L.point(0, 0);
@@ -109,10 +108,10 @@ export function initMap(): { map: Leaflet.Map | null; windOverlay: Leaflet.Image
             L.DomUtil.setPosition(topLabelPane, pos);
         };
 
-        // Initiales Ausrichten
+        // Initial alignment
         syncTopPopupPane();
 
-        // Aktualisieren bei Bewegung und View-Resets
+        // Keep it aligned on movement and view resets
         mapInstance!.on('move viewreset zoomAnim', syncTopPopupPane);
 
 

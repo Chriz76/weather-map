@@ -1,7 +1,7 @@
 import { D2, AROME, HRRR, RRFS, KNMI } from './weatherProvider/providerIds.ts';
 import type * as Leaflet from 'leaflet';
 
-export const EXPECTED_API_VERSION = "1.1.0"; // Deine gewünschte Version
+export const EXPECTED_API_VERSION = "1.1.0";
 
 export const CARTO_API_KEY = 'cb1_28i5_1_ccfb2588484de9213cc3f36f';
 

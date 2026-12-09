@@ -70,7 +70,7 @@ async function safeSyncApp(isInitial = false, forceArg = false, prevActiveTimest
 
   try {
     await loadingSpinnerController.track(
-      () => syncAppWithServerAction(!isInitial, force, prevActiveTimestamp),
+      () => syncAppWithServerAction(force, prevActiveTimestamp),
       isInitial ? { modal: true } : undefined
     );
     isInitialized = true;

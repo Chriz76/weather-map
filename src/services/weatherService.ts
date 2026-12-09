@@ -1,6 +1,7 @@
 import { openMeteoProvider } from '../weatherProvider/openMeteoProvider';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import { providers as providerConfig } from '../config';
+import type { ProviderConfig } from '../config';
 import type { Provider, LatLng, IndexData, PointForecast } from '../types';
 
 /**
@@ -29,29 +30,41 @@ function getGeneratedTag(): string {
   try {
     const gen = weatherProviderModel.modelGeneratedAt;
     return encodeURIComponent(gen ?? String(Date.now()));
-  } catch (e) {
+  } catch {
     return String(Date.now());
   }
 }
 
+/**
+ * Provider implementation and config of the currently active model.
+ *
+ * Both come from the same registry, so a model added to `config.providers` needs no entry here.
+ * The model only ever exposes registered ids; throwing keeps a broken registration visible
+ * instead of asserting the lookup away.
+ * @returns Fetch implementation and config of the active provider.
+ */
+function requireActiveProvider(): { fetcher: Provider; config: ProviderConfig } {
+  const activeId = weatherProviderModel.getActiveProviderId();
+  const fetcher = providers[activeId];
+  const config = providerConfig[activeId];
+  if (!fetcher || !config) throw new Error(`No provider registered for the active model: ${activeId}`);
+  return { fetcher, config };
+}
+
 export const weatherService = {
   async fetchIndex(): Promise<IndexData> {
-    const activeId = weatherProviderModel.getActiveProviderId();
-    const fetcher = providers[activeId]!;
-    return await fetcher.fetchIndex(providerConfig[activeId]!);
+    const { fetcher, config } = requireActiveProvider();
+    return await fetcher.fetchIndex(config);
   },
 
   async fetchForecast(latlng: LatLng | null): Promise<PointForecast | null> {
-    const activeId = weatherProviderModel.getActiveProviderId();
-    const fetcher = providers[activeId]!;
-    return await fetcher.fetchForecast(latlng, providerConfig[activeId]!);
+    const { fetcher, config } = requireActiveProvider();
+    return await fetcher.fetchForecast(latlng, config);
   },
 
   async fetchWeatherImageBlob(timestamp: string): Promise<Blob> {
-    const activeId = weatherProviderModel.getActiveProviderId();
-    const cfg = providerConfig[activeId] as Record<string, unknown> | undefined;
-    const baseUrl = cfg && typeof cfg.baseUrl === 'string' ? cfg.baseUrl : '';
-    const imageUrl = `${baseUrl}${timestamp}Z.webp?g=${getGeneratedTag()}&${CACHE_BUSTER}`;
+    const { config } = requireActiveProvider();
+    const imageUrl = `${config.baseUrl}${timestamp}Z.webp?g=${getGeneratedTag()}&${CACHE_BUSTER}`;
 
     const response = await fetch(imageUrl, { cache: 'no-cache' });
     if (!response.ok) throw new Error('Image could not be loaded');

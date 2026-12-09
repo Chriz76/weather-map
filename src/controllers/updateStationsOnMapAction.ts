@@ -1,6 +1,7 @@
 import { commonDataModel } from '../models/commonDataModel';
 import { uiStateModel } from '../models/uiStateModel';
 import { fetchWindDataForStation } from '../services/measurementsService';
+import * as stationsService from '../services/stationsService';
 import { logger } from '../utils/logger';
 import type { Station } from '../types';
 import * as L from 'leaflet';
@@ -14,26 +15,12 @@ export async function updateStationsOnMapAction(bounds: LatLngBounds | null = nu
 
   let allStations: Station[] = Array.isArray(commonDataModel.allStations) ? commonDataModel.allStations : [];
 
-  if ((!allStations || allStations.length === 0) && bounds) {
+  if (allStations.length === 0 && bounds) {
     try {
-      const resp = await fetch('/assets/stations.json');
-      const payload: unknown = await resp.json();
-      if (Array.isArray(payload)) {
-        const stations = payload
-          .filter((s: unknown) => s !== null && typeof s === 'object')
-          .map((s: unknown) => {
-            const r = s as Record<string, unknown>;
-            const id = typeof r['id'] === 'string' ? r['id'] : (typeof r['station_id'] === 'string' ? r['station_id'] : undefined);
-            const name = typeof r['name'] === 'string' ? r['name'] : (typeof r['station_name'] === 'string' ? r['station_name'] : undefined);
-            const lat = typeof r['lat'] === 'number' ? r['lat'] : (typeof r['latitude'] === 'number' ? r['latitude'] : undefined);
-            const lon = typeof r['lon'] === 'number' ? r['lon'] : (typeof r['longitude'] === 'number' ? r['longitude'] : undefined);
-            const priority = typeof r['priority'] === 'number' ? r['priority'] : undefined;
-            return { id, name, lat, lon, priority } as Station;
-          });
-        allStations = stations;
-        commonDataModel.setAllStations(allStations);
-        logger.info('📍 Station data loaded (fallback):', allStations.length);
-      }
+      const stations = await stationsService.fetchStations();
+      allStations = stations;
+      commonDataModel.setAllStations(stations);
+      logger.info('📍 Station data loaded (fallback):', stations.length);
     } catch (e: unknown) {
       logger.error('Error loading stations.json (fallback):', e);
     }

@@ -125,7 +125,7 @@ async function withRetry<T>(label: string, fn: () => Promise<T>, attempts = 2): 
   throw lastError;
 }
 
-export async function syncAppWithServerAction(background = true, force = false, prevActiveTimestamp: string | null = null): Promise<void> {
+export async function syncAppWithServerAction(force = false, prevActiveTimestamp: string | null = null): Promise<void> {
   // A sync spans several awaits (index fetch, point load, overlay fetch). The active provider can
   // change in between: the switch fires its own sync, but the `isSyncing` guard in the lifecycle
   // controller drops it while this one is still running. Every step therefore re-checks whether

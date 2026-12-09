@@ -6,7 +6,7 @@ class LoadingSpinnerController {
     // `window.setTimeout` returns a numeric handle in the browser. The global `setTimeout`
     // resolves to `NodeJS.Timeout` here because @types/node is present.
     private timeout: number | null = null;
-    private activeTracks: number = 0; // Zähler, falls mal zwei User-Aktionen parallel laufen
+    private activeTracks: number = 0; // Guards against two overlapping user actions.
     private _modalActive: boolean = false;
 
     constructor(delayMs = 500) {

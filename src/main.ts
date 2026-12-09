@@ -98,12 +98,12 @@ async function initApp() {
     await initLifecycleController(mapNN);
 
     await loadingSpinnerController.track(async () => {
-        // 1. Deep-Linking URL Parameter prüfen (via parseUrlParams)
+        // 1. Deep-link query parameters (see parseUrlParams)
         if (urlLocation) {
             const targetLatLng = { lat: urlLocation.lat, lng: urlLocation.lng };
             mapNN.setView(targetLatLng, 12);
 
-            // Schiebt die Koordinaten direkt linear in die Pipeline
+            // Feeds the coordinates straight into the pipeline
             try {
                 await loadWeatherDataForLocationAction(targetLatLng);
             } catch (error) {
