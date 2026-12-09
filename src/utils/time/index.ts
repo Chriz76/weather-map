@@ -1,4 +1,4 @@
-import { logger } from './logger';
+import { logger } from '../logger';
 
 /**
  * Parses an index timestamp (`YYYYMMDD_HH` or `YYYYMMDD_HHmm`) as UTC.

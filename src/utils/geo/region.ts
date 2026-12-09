@@ -1,5 +1,5 @@
-import { logger } from './logger';
-import { AROME, D2, HRRR } from '../weatherProvider/providerIds';
+import { logger } from '../logger';
+import { AROME, D2, HRRR } from '../../config/providerIds';
 
 /**
  * Time zones whose users live inside the AROME PI model area (Iberia, France, Italy/Malta, the

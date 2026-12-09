@@ -3,7 +3,7 @@ import 'weather-icons/css/weather-icons.min.css';
 import { weatherProviderModel } from './models/weatherProviderModel';
 import { storage } from './utils/storage';
 import { uiStateModel } from './models/uiStateModel';
-import { initMap } from './map-init';
+import { initMap } from './views/mapView';
 import { loadingSpinnerController } from './controllers/loadingSpinnerController';
 
 // Controller Imports
@@ -29,7 +29,9 @@ import { registerNotificationView } from './views/notificationView';
 import { registerToastView } from './views/toastView';
 import { specialDataView } from './views/specialDataView';
 import { parseUrlParams, cleanUrlHistory, normalizeProviderId } from './utils/url';
-import * as regionUtils from './utils/region';
+import * as regionUtils from './utils/geo/region';
+import * as geoBounds from './utils/geo/geoBounds';
+import { DEFAULT_MAP_VIEW, providers } from './config';
 import { logger } from './utils/logger';
 
 const { providerId: urlProviderId, location: urlLocation, hadParams } = parseUrlParams();
@@ -56,7 +58,24 @@ if (regionProviderId) {
 if (initialProviderId !== weatherProviderModel.getActiveProviderId()) {
     weatherProviderModel.setActiveProvider(initialProviderId);
 }
-const { map, windOverlay } = initMap();
+
+// Start view of the map. The model areas do not overlap, so a stored view that points outside the
+// active provider is replaced by its default view; the same check also covers a stored view left
+// behind by the previous provider. Nothing stored at all means a first visit: fit the whole model
+// area so the user sees which region the active provider covers instead of a fixed centre.
+const initialProviderCfg = providers[weatherProviderModel.getActiveProviderId()];
+const providerDefaultView = initialProviderCfg?.defaultView ?? DEFAULT_MAP_VIEW;
+const storedView = storage.getMapState(providerDefaultView);
+const isFirstVisit = !storage.hasMapState();
+const startView = initialProviderCfg && !geoBounds.isWithinBounds(initialProviderCfg.modelBounds, { lat: storedView.lat, lng: storedView.lng })
+    ? providerDefaultView
+    : storedView;
+
+const { map, windOverlay } = initMap({
+    view: startView,
+    fitModelBounds: isFirstVisit && initialProviderCfg ? initialProviderCfg.modelBounds : null,
+    imageBounds: initialProviderCfg?.windOverlay === 'raster' ? initialProviderCfg.modelBounds : null
+});
 
 if (!map) {
     throw new Error('Map initialization failed');

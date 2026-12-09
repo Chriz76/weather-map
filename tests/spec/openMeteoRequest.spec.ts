@@ -1,21 +1,22 @@
 /**
- * Tests for the shared Open-Meteo provider.
+ * Tests for the Open-Meteo request module.
  *
  * Each model is a config entry, so the tests pin the request a config entry produces instead of
- * re-testing the payload reader (see `openMeteo.spec.ts`).
+ * re-testing the payload reader (see `openMeteoReader.spec.ts`).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { providers } from '../../src/config';
-import { openMeteoProvider } from '../../src/weatherProvider/openMeteoProvider';
-import { AROME, D2, HRRR, RRFS, KNMI } from '../../src/weatherProvider/providerIds';
+import { fetchIndexData } from '../../src/services/indexService';
+import { fetchForecast } from '../../src/services/openMeteoRequest';
+import { AROME, D2, HRRR, RRFS, KNMI } from '../../src/config/providerIds';
 
 const T0 = 1794150900;
 
-const D2_CONFIG = providers[D2]!;
-const AROME_CONFIG = providers[AROME]!;
-const HRRR_CONFIG = providers[HRRR]!;
-const RRFS_CONFIG = providers[RRFS]!;
-const KNMI_CONFIG = providers[KNMI]!;
+const D2_POINT = providers[D2]!.point;
+const AROME_POINT = providers[AROME]!.point;
+const HRRR_POINT = providers[HRRR]!.point;
+const RRFS_POINT = providers[RRFS]!.point;
+const KNMI_POINT = providers[KNMI]!.point;
 
 /** Model key (`YYYYMMDD_HHmm`) the reader must derive from a unix timestamp. */
 function modelKey(seconds: number): string {
@@ -28,7 +29,7 @@ function mockFetch(body: unknown, ok = true, status = 200) {
   return fetchMock;
 }
 
-describe('openMeteoProvider fetchForecast', () => {
+describe('openMeteoRequest fetchForecast', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -47,7 +48,7 @@ describe('openMeteoProvider fetchForecast', () => {
       }
     });
 
-    const forecast = await openMeteoProvider.fetchForecast({ lat: 50.6, lng: 8.19 }, D2_CONFIG);
+    const forecast = await fetchForecast({ lat: 50.6, lng: 8.19 }, D2_POINT);
 
     expect(forecast!.items).toHaveLength(1);
     expect(forecast!.items[0]).toMatchObject({
@@ -86,7 +87,7 @@ describe('openMeteoProvider fetchForecast', () => {
       }
     });
 
-    const forecast = await openMeteoProvider.fetchForecast({ lat: 48.3, lng: 11.15 }, AROME_CONFIG);
+    const forecast = await fetchForecast({ lat: 48.3, lng: 11.15 }, AROME_POINT);
 
     expect(forecast!.items[0]).toMatchObject({ wind: 4.3, gust: 4.5, direction: 47, weatherCode: 0, isDay: false });
 
@@ -109,7 +110,7 @@ describe('openMeteoProvider fetchForecast', () => {
       }
     });
 
-    const forecast = await openMeteoProvider.fetchForecast({ lat: 39, lng: -98 }, HRRR_CONFIG);
+    const forecast = await fetchForecast({ lat: 39, lng: -98 }, HRRR_POINT);
 
     expect(forecast!.items).toHaveLength(1);
 
@@ -135,7 +136,7 @@ describe('openMeteoProvider fetchForecast', () => {
       }
     });
 
-    const forecast = await openMeteoProvider.fetchForecast({ lat: 39, lng: -98 }, RRFS_CONFIG);
+    const forecast = await fetchForecast({ lat: 39, lng: -98 }, RRFS_POINT);
 
     expect(forecast!.items).toHaveLength(1);
 
@@ -162,7 +163,7 @@ describe('openMeteoProvider fetchForecast', () => {
       }
     });
 
-    const forecast = await openMeteoProvider.fetchForecast({ lat: 52.3, lng: 4.75 }, KNMI_CONFIG);
+    const forecast = await fetchForecast({ lat: 52.3, lng: 4.75 }, KNMI_POINT);
 
     expect(forecast!.items[0]).toMatchObject({ wind: 18, gust: 26, direction: 245, weatherCode: 61, isDay: true });
 
@@ -178,19 +179,19 @@ describe('openMeteoProvider fetchForecast', () => {
   it('throws when Open-Meteo answers with an error status', async () => {
     mockFetch({}, false, 500);
 
-    await expect(openMeteoProvider.fetchForecast({ lat: 50.6, lng: 8.19 }, D2_CONFIG)).rejects.toThrow('500');
+    await expect(fetchForecast({ lat: 50.6, lng: 8.19 }, D2_POINT)).rejects.toThrow('500');
   });
 
   it('throws when the payload carries no wind series', async () => {
     mockFetch({ hourly_units: {} });
 
-    await expect(openMeteoProvider.fetchForecast({ lat: 50.6, lng: 8.19 }, D2_CONFIG)).rejects.toThrow(
+    await expect(fetchForecast({ lat: 50.6, lng: 8.19 }, D2_POINT)).rejects.toThrow(
       'Open-Meteo payload invalid'
     );
   });
 
   it('returns null without a location', async () => {
-    await expect(openMeteoProvider.fetchForecast(null, D2_CONFIG)).resolves.toBeNull();
+    await expect(fetchForecast(null, D2_POINT)).resolves.toBeNull();
   });
 
   it('reads index.json from the configured base URL', async () => {
@@ -203,7 +204,7 @@ describe('openMeteoProvider fetchForecast', () => {
       pyramid: { max_zoom: 7, resolution_deg: 0.025 }
     });
 
-    const index = await openMeteoProvider.fetchIndex(HRRR_CONFIG);
+    const index = await fetchIndexData(providers[HRRR]!.baseUrl);
 
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('https://hrrr.b-cdn.net/index.json');
     expect(index.run).toBe('20261028_1600');

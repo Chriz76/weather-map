@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getBrowserTimeZone, resolveProviderForTimeZone } from '../../src/utils/region';
+import { getBrowserTimeZone, resolveProviderForTimeZone } from '../../src/utils/geo/region';
 
 describe('resolveProviderForTimeZone', () => {
   it('keeps HRRR for the Americas', () => {

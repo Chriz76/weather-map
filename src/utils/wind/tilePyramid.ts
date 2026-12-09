@@ -1,4 +1,4 @@
-import type { TileCoverage } from '../types';
+import type { TileCoverage } from '../../types';
 
 /**
  * Helpers for the wind tile pyramid an `index.json` describes.

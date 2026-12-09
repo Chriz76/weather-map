@@ -1,6 +1,6 @@
 import { logger } from '../utils/logger';
 import { SHARE_ICON_SVG } from './shareView';
-import * as windDirection from '../utils/windDirection';
+import * as windDirection from '../utils/wind/windDirection';
 import type { ModelCell, WindData } from '../types';
 import * as L from 'leaflet';
 import type { Map as LeafletMap, Marker, LatLngExpression } from 'leaflet';

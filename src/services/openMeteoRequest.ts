@@ -1,17 +1,16 @@
-import { fetchIndexData } from './indexData';
-import { readForecast } from './openMeteo';
-import type { PointRequestConfig, ProviderConfig } from '../config';
-import type { IndexData, LatLng, PointForecast, Provider } from '../types';
+import { readForecast } from './openMeteoReader';
+import type { PointRequestConfig } from '../config';
+import type { LatLng, PointForecast } from '../types';
 
 /**
- * Shared provider for every model whose point forecast comes from Open-Meteo.
+ * Request module of the Open-Meteo point forecast.
  *
  * The models differ only in the request they need (endpoint, `models` parameter, container of the
- * wind series and window), so that part is data in `config.providers[id].point` rather than a
- * module of its own. Everything that must not vary per model - units, time format, cell selection,
- * payload reading - stays here.
+ * wind series and window), so that part is data in `config.providers[id].point` instead of a
+ * module per model. Everything that must not vary per model - units, time format, cell selection,
+ * payload reading - stays here or in `services/openMeteoReader`.
  *
- * Import as an object literal (singleton): `openMeteoProvider.fetchForecast(latlng, config)`.
+ * Import as a namespace: `openMeteoRequest.fetchForecast(latlng, config.point)`.
  */
 
 /** Evaluated once per page load: a per-call timestamp would defeat the HTTP cache. */
@@ -65,21 +64,23 @@ function buildForecastUrl(latlng: LatLng, point: PointRequestConfig): string {
   return `${point.endpoint}?${query}&${CACHE_BUSTER}`;
 }
 
-export const openMeteoProvider: Provider = {
-  async fetchIndex(config: ProviderConfig): Promise<IndexData> {
-    return fetchIndexData(config.baseUrl);
-  },
+/**
+ * Fetches and reads the point forecast of one location.
+ *
+ * The index is not part of this module: `services/indexService` owns it, because the index is
+ * provider independent while this request is Open-Meteo specific.
+ * @param latlng Location to read the grid cell for.
+ * @param point Point request block of the active provider.
+ * @returns Forecast series plus the resolved grid cell, or null without a location.
+ * @throws When the endpoint answers with a non-OK status or a payload without wind series.
+ */
+export async function fetchForecast(latlng: LatLng | null, point: PointRequestConfig): Promise<PointForecast | null> {
+  if (!latlng) return null;
 
-  async fetchForecast(latlng: LatLng | null, config: ProviderConfig): Promise<PointForecast | null> {
-    if (!latlng) return null;
+  const res = await fetch(buildForecastUrl(latlng, point), { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`Open-Meteo request failed (${res.status})`);
 
-    const res = await fetch(buildForecastUrl(latlng, config.point), { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`Open-Meteo request failed (${res.status})`);
-
-    const forecast = readForecast(await res.json());
-    if (!forecast) throw new Error('Open-Meteo payload invalid');
-    return forecast;
-  }
-};
-
-export default openMeteoProvider;
+  const forecast = readForecast(await res.json());
+  if (!forecast) throw new Error('Open-Meteo payload invalid');
+  return forecast;
+}

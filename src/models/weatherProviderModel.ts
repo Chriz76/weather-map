@@ -1,10 +1,10 @@
 import * as timeUtils from '../utils/time';
-import * as forecastWindow from '../utils/forecastWindow';
+import * as forecastWindow from '../utils/time/forecastWindow';
 import { EVENTS, emit } from '../utils/events';
 import { logger } from '../utils/logger';
 import { providers as providerConfig } from '../config';
 import { createProviderState, hasLoadError as hasAnyLoadError, loadErrorMessage as buildLoadErrorMessage } from './providerState';
-import { HRRR } from '../weatherProvider/providerIds';
+import { HRRR } from '../config/providerIds';
 import type { ProviderState } from './providerState';
 import type { ForecastItem, IndexData, LatLng, ModelCell, PointForecast, TileBounds, TileCoverage, TileFormatInfo, TilePyramidInfo } from '../types';
 

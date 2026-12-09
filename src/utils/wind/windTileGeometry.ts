@@ -1,4 +1,4 @@
-import type { WindTileGrid } from '../services/windTileService';
+import type { WindTileGrid } from '../../services/windTileService';
 
 /**
  * Tile geometry of the wind tile overlay.

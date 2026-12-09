@@ -1,6 +1,6 @@
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import { EVENTS, emit, on } from '../utils/events';
-import { D2, AROME, HRRR, RRFS, KNMI } from '../weatherProvider/providerIds';
+import { D2, AROME, HRRR, RRFS, KNMI } from '../config/providerIds';
 import * as L from 'leaflet';
 import type { Map as LeafletMap } from 'leaflet';
 

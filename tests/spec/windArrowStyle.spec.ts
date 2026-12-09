@@ -2,9 +2,9 @@
  * TODO: the size curve and the atlas mapping are covered here; a pixel-level check of the arrow
  * glyph would need a rendering harness, which does not exist yet.
  *
- * Tests for src/utils/windArrowStyle.ts, the appearance shared by both wind overlays.
+ * Tests for src/utils/wind/windArrowStyle.ts, the appearance shared by both wind overlays.
  */
-import { windArrowStyle } from '../../src/utils/windArrowStyle';
+import { windArrowStyle } from '../../src/utils/wind/windArrowStyle';
 
 describe('windArrowStyle', () => {
   it('exposes the arrow as an inline SVG data URL', () => {

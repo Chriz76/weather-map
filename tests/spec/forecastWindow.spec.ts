@@ -1,11 +1,11 @@
 /**
- * Tests for src/utils/forecastWindow.ts.
+ * Tests for src/utils/time/forecastWindow.ts.
  *
  * The window rules decide which table columns exist, so the edge cases (mixed key precision,
  * out-of-window steps, nothing left after trimming) are pinned here.
  */
 import { describe, expect, it } from 'vitest';
-import * as forecastWindow from '../../src/utils/forecastWindow';
+import * as forecastWindow from '../../src/utils/time/forecastWindow';
 import type { ForecastItem } from '../../src/types';
 
 /** One point step of the series. */

@@ -1,11 +1,11 @@
 /**
- * Tests for the tile pyramid helpers of `src/utils/tilePyramid.ts`.
+ * Tests for the tile pyramid helpers of `src/utils/wind/tilePyramid.ts`.
  *
  * The templates below mirror what the HRRR `index.json` publishes:
  * `runs/<run>/tiles/{timestamp}/{z}/{x}/{y}.bin`.
  */
 import { describe, expect, it } from 'vitest';
-import * as tilePyramid from '../../src/utils/tilePyramid';
+import * as tilePyramid from '../../src/utils/wind/tilePyramid';
 import type { TileCoverage } from '../../src/types';
 
 describe('tileFolderTimestamp', () => {

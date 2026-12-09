@@ -1,5 +1,5 @@
 import { logger } from '../utils/logger';
-import * as tilePyramid from '../utils/tilePyramid';
+import * as tilePyramid from '../utils/wind/tilePyramid';
 
 /**
  * Decoder for the wind tile pyramid published under `index.json`'s `tiles_url`.

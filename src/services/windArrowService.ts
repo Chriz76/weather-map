@@ -1,6 +1,6 @@
 import { PMTiles } from 'pmtiles';
 import { logger } from '../utils/logger';
-import * as tilePyramid from '../utils/tilePyramid';
+import * as tilePyramid from '../utils/wind/tilePyramid';
 import { providers as providerConfig } from '../config';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 

@@ -3,10 +3,11 @@ import * as parsing from '../utils/parsing';
 import type { ForecastItem, ModelCell, PointForecast } from '../types';
 
 /**
- * Reader for Open-Meteo wind payloads, shared by the providers that take their point forecast
- * from Open-Meteo.
+ * Reader for Open-Meteo wind payloads, shared by the models that take their point forecast from
+ * Open-Meteo.
  *
- * Import as a namespace so call sites stay explicit, e.g. `openMeteo.readForecast(payload)`.
+ * Pure parsing: no request and no error handling. Import as a namespace so call sites stay
+ * explicit, e.g. `openMeteoReader.readForecast(payload)`.
  */
 
 /** Payload containers Open-Meteo uses, best resolution first (verified against live responses). */

@@ -1,10 +1,6 @@
 /* global L */
-// --- src/map-init.js ---
-import { CARTO_API_KEY, DEFAULT_MAP_VIEW, providers } from './config.ts';
-import { weatherProviderModel } from './models/weatherProviderModel';
-import { storage } from './utils/storage';
-import * as geoBounds from './utils/geoBounds';
-import { D2 } from './weatherProvider/providerIds';
+// --- src/views/mapView.ts ---
+import { CARTO_API_KEY } from '../config';
 import type * as Leaflet from 'leaflet';
 import * as L from 'leaflet';
 
@@ -13,30 +9,31 @@ let mapInstance: Leaflet.Map | null = null;
 let windOverlayInstance: Leaflet.ImageOverlay | null = null;
 
 /**
+ * Everything the map needs from the caller.
+ *
+ * The view owns the DOM and the Leaflet wiring only: which view to open, whether to fit a model
+ * area and whether a raster image overlay exists are bootstrap decisions of `main`.
+ */
+export type MapViewOptions = {
+  /** Centre and zoom to open with. */
+  view: { lat: number; lng: number; zoom: number };
+  /** Model area fitted on a first visit; `null` keeps the given centre. */
+  fitModelBounds: Leaflet.LatLngBoundsExpression | null;
+  /** Rectangle of the raster image overlay; `null` for providers without one. */
+  imageBounds: Leaflet.LatLngBoundsExpression | null;
+};
+
+/**
  * Initializes the Leaflet map once and returns singleton instances.
+ *
+ * The options are only used on the first call; later calls return the cached instances.
+ * @param options Start view, optional fit bounds and optional image rectangle.
  * @returns {{map: import('leaflet').Map | null, windOverlay: import('leaflet').ImageOverlay | null}} Map and weather overlay references.
  */
-export function initMap(): { map: Leaflet.Map | null; windOverlay: Leaflet.ImageOverlay | null } {
+export function initMap(options: MapViewOptions): { map: Leaflet.Map | null; windOverlay: Leaflet.ImageOverlay | null } {
     if (mapInstance) return { map: mapInstance, windOverlay: windOverlayInstance };
 
-    // 1. Get last state from storage.
-    // If empty/missing, falls back to the active provider's default view - the model areas do not
-    // overlap, so a stored app default would point outside the coverage of e.g. HRRR. The same
-    // check also covers a stored view that still points at the previous provider's area.
-    const activeProviderCfg = providers[weatherProviderModel.getActiveProviderId()];
-    const providerDefaultView = activeProviderCfg?.defaultView ?? DEFAULT_MAP_VIEW;
-    const storedState = storage.getMapState(providerDefaultView);
-    // Nothing stored means a first visit: fit the whole model area instead of a fixed centre, so
-    // the user sees which region the active provider covers (see the `fitBounds` call below).
-    const isFirstVisit = !storage.hasMapState();
-    const savedState = activeProviderCfg && !geoBounds.isWithinBounds(activeProviderCfg.modelBounds, {
-        lat: storedState.lat,
-        lng: storedState.lng
-    })
-        ? providerDefaultView
-        : storedState;
-
-    // 2. Ensure the map container exists and has height. If height is 0 (CSS not yet applied), apply a temporary fallback.
+    // 1. Ensure the map container exists and has height. If height is 0 (CSS not yet applied), apply a temporary fallback.
     const mapContainer = document.getElementById('map');
     if (!mapContainer) {
         throw new Error('Map container element with id "map" not found.');
@@ -58,14 +55,14 @@ export function initMap(): { map: Leaflet.Map | null; windOverlay: Leaflet.Image
         zoomControl: false,
         maxBounds: worldBounds,
         maxBoundsViscosity: 1.0,
-    }).setView([savedState.lat, savedState.lng], savedState.zoom);
+    }).setView([options.view.lat, options.view.lng], options.view.zoom);
 
     mapInstance.attributionControl.setPrefix(false);
 
     // First visit: show the complete model area of the active provider.
-    if (isFirstVisit && activeProviderCfg) {
+    if (options.fitModelBounds) {
         mapInstance.invalidateSize();
-        mapInstance.fitBounds(activeProviderCfg.modelBounds, { padding: [16, 16] });
+        mapInstance.fitBounds(options.fitModelBounds, { padding: [16, 16] });
     }
 
     // Add zoom controls manually at top-right
@@ -128,10 +125,10 @@ export function initMap(): { map: Leaflet.Map | null; windOverlay: Leaflet.Image
     }).addTo(mapInstance);
 
     // Weather graphic overlay in the middle. Providers whose field is rendered from a tile
-    // pyramid have no image to show here, so the overlay instance stays null for them.
-    const providerCfg = providers[weatherProviderModel.getActiveProviderId()];
-    if (providerCfg?.windOverlay === 'raster') {
-        windOverlayInstance = L.imageOverlay('', providerCfg.modelBounds, {
+    // pyramid have no image to show here, so the caller passes no rectangle and the overlay
+    // instance stays null for them.
+    if (options.imageBounds) {
+        windOverlayInstance = L.imageOverlay('', options.imageBounds, {
             opacity: 0.65,
             zIndex: 10
         }).addTo(mapInstance);

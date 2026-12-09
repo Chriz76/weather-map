@@ -2,7 +2,7 @@ import { Deck, MapView } from '@deck.gl/core';
 import type { DeckProps } from '@deck.gl/core';
 import type { Map as LeafletMap } from 'leaflet';
 import * as L from 'leaflet';
-import { logger } from './logger';
+import { logger } from '../utils/logger';
 
 export interface ILeafletDeckOverlayOptions {
   className?: string;

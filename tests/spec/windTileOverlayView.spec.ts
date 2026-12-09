@@ -3,7 +3,7 @@
  * the view module loads (the deck.gl layers themselves need a GPU and are verified in the browser).
  */
 import { describe, expect, it } from 'vitest';
-import * as windTileGeometry from '../../src/utils/windTileGeometry';
+import * as windTileGeometry from '../../src/utils/wind/windTileGeometry';
 import { windTileOverlayView } from '../../src/views/windTileOverlayView';
 import type { WindTileGrid } from '../../src/services/windTileService';
 

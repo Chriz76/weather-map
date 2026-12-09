@@ -3,7 +3,7 @@ import { EVENTS, emit } from '../utils/events';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import * as timeUtils from '../utils/time';
 import * as weatherCodes from '../utils/weatherCodes';
-import { windBands } from '../utils/windBands';
+import { windBands } from '../utils/wind/windBands';
 import type { Map as LeafletMap } from 'leaflet';
 import type { ForecastItem } from '../types';
 

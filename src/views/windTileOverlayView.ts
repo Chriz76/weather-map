@@ -1,13 +1,13 @@
 import { TileLayer } from '@deck.gl/geo-layers';
 import { EVENTS, on } from '../utils/events';
 import type { Map as LeafletMap } from 'leaflet';
-import { LeafletDeckOverlay } from '../utils/leafletDeckOverlay';
+import { LeafletDeckOverlay } from './leafletDeckOverlay';
 import { providers } from '../config';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import * as windTileService from '../services/windTileService';
-import * as windTileGeometry from '../utils/windTileGeometry';
-import * as windFieldLayer from '../utils/windFieldLayer';
-import * as tilePyramid from '../utils/tilePyramid';
+import * as windTileGeometry from '../utils/wind/windTileGeometry';
+import * as windFieldLayer from '../utils/wind/windFieldLayer';
+import * as tilePyramid from '../utils/wind/tilePyramid';
 import * as webgl from '../utils/webgl';
 import { logger } from '../utils/logger';
 import type { TileCoverage } from '../types';
@@ -81,7 +81,7 @@ function clearLayers(reason: string): void {
  *  Wind field
  *
  *  The GPU parts live in `utils/windFieldShader` (GLSL), `utils/windFieldTextures` (RGBA16F
- *  payload + palette) and `utils/windFieldLayer` (deck.gl layers); this module owns the tileset
+ *  payload + palette) and `utils/wind/windFieldLayer` (deck.gl layers); this module owns the tileset
  *  and its wiring to the model events.
  * ------------------------------------------------------------------------- */
 

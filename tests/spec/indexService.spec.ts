@@ -1,8 +1,8 @@
 /**
- * TODO: minimal smoke test for src/weatherProvider/indexData.ts, added because the module is new.
+ * TODO: minimal smoke test for src/services/indexService.ts, added because the module is new.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchIndexData } from '../../src/weatherProvider/indexData';
+import { fetchIndexData } from '../../src/services/indexService';
 
 function mockFetch(body: unknown, ok = true, status = 200) {
   const fetchMock = vi.fn().mockResolvedValue({ ok, status, json: async () => body });

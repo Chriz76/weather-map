@@ -2,10 +2,10 @@
  * TODO: only a load smoke test - the deck.gl layer and the RGBA16F textures need a WebGL2 device,
  * which the test environment does not provide. Rendering is verified in the browser.
  *
- * Tests for src/utils/windFieldLayer.ts and src/utils/windFieldTextures.ts.
+ * Tests for src/utils/wind/windFieldLayer.ts and src/utils/wind/windFieldTextures.ts.
  */
-import * as windFieldLayer from '../../src/utils/windFieldLayer';
-import * as windFieldTextures from '../../src/utils/windFieldTextures';
+import * as windFieldLayer from '../../src/utils/wind/windFieldLayer';
+import * as windFieldTextures from '../../src/utils/wind/windFieldTextures';
 
 describe('wind field render modules', () => {
   it('expose the layer factories', () => {

@@ -1,9 +1,9 @@
 /**
- * TODO: minimal smoke test for src/utils/specialDataTarget.ts, added because the module is new.
+ * TODO: minimal smoke test for src/utils/geo/specialDataTarget.ts, added because the module is new.
  */
 import { describe, expect, it } from 'vitest';
 import type { Map as LeafletMap } from 'leaflet';
-import { SPECIAL_DATA_MIN_ZOOM, SPECIAL_DATA_TARGET, isSpecialDataTargetVisible } from '../../src/utils/specialDataTarget';
+import { SPECIAL_DATA_MIN_ZOOM, SPECIAL_DATA_TARGET, isSpecialDataTargetVisible } from '../../src/utils/geo/specialDataTarget';
 
 function createMap(zoom: number, contains: boolean): LeafletMap {
   return {

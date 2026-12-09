@@ -1,18 +1,17 @@
-import { openMeteoProvider } from '../weatherProvider/openMeteoProvider';
+import { fetchIndexData } from './indexService';
+import { fetchForecast as fetchOpenMeteoForecast } from './openMeteoRequest';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import { providers as providerConfig } from '../config';
 import type { ProviderConfig } from '../config';
-import type { Provider, LatLng, IndexData, PointForecast } from '../types';
+import type { LatLng, IndexData, PointForecast } from '../types';
 
 /**
- * Point-forecast implementation per provider, derived from the config registry.
+ * Data access facade of the active model.
  *
- * A new model therefore needs no entry here. Every current provider takes its point forecast from
- * Open-Meteo; the request itself is data in `providerConfig[id].point`.
+ * Every model is one `config.providers` entry, so this module only resolves the active entry and
+ * hands it to the module that owns the request. There is no per-provider implementation table:
+ * a model added to the registry needs no entry here.
  */
-const providers: Record<string, Provider> = Object.fromEntries(
-  Object.keys(providerConfig).map((id) => [id, openMeteoProvider])
-);
 
 /**
  * Evaluated once per page load on purpose, exactly like the PMTiles cache in
@@ -36,34 +35,30 @@ function getGeneratedTag(): string {
 }
 
 /**
- * Provider implementation and config of the currently active model.
+ * Config of the currently active model.
  *
- * Both come from the same registry, so a model added to `config.providers` needs no entry here.
  * The model only ever exposes registered ids; throwing keeps a broken registration visible
  * instead of asserting the lookup away.
- * @returns Fetch implementation and config of the active provider.
+ * @returns Config entry of the active provider.
  */
-function requireActiveProvider(): { fetcher: Provider; config: ProviderConfig } {
+function requireActiveConfig(): ProviderConfig {
   const activeId = weatherProviderModel.getActiveProviderId();
-  const fetcher = providers[activeId];
   const config = providerConfig[activeId];
-  if (!fetcher || !config) throw new Error(`No provider registered for the active model: ${activeId}`);
-  return { fetcher, config };
+  if (!config) throw new Error(`No provider registered for the active model: ${activeId}`);
+  return config;
 }
 
 export const weatherService = {
   async fetchIndex(): Promise<IndexData> {
-    const { fetcher, config } = requireActiveProvider();
-    return await fetcher.fetchIndex(config);
+    return await fetchIndexData(requireActiveConfig().baseUrl);
   },
 
   async fetchForecast(latlng: LatLng | null): Promise<PointForecast | null> {
-    const { fetcher, config } = requireActiveProvider();
-    return await fetcher.fetchForecast(latlng, config);
+    return await fetchOpenMeteoForecast(latlng, requireActiveConfig().point);
   },
 
   async fetchWeatherImageBlob(timestamp: string): Promise<Blob> {
-    const { config } = requireActiveProvider();
+    const config = requireActiveConfig();
     const imageUrl = `${config.baseUrl}${timestamp}Z.webp?g=${getGeneratedTag()}&${CACHE_BUSTER}`;
 
     const response = await fetch(imageUrl, { cache: 'no-cache' });

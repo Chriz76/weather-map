@@ -1,11 +1,11 @@
 /**
  * Tests for the shared Open-Meteo payload reader.
  *
- * The reader is provider independent: it accepts whichever container the model publishes and
+ * The reader is model independent: it accepts whichever container the model publishes and
  * annotates 15-minute wind steps with the nearest published hour.
  */
 import { describe, expect, it } from 'vitest';
-import * as openMeteo from '../../src/weatherProvider/openMeteo';
+import * as openMeteo from '../../src/services/openMeteoReader';
 
 const T0 = 1793207700;
 

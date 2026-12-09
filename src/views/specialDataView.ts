@@ -1,7 +1,7 @@
 import { commonDataModel } from '../models/commonDataModel';
 import { EVENTS, on } from '../utils/events';
 import { uiStateModel } from '../models/uiStateModel';
-import { SPECIAL_DATA_TARGET, isSpecialDataTargetVisible } from '../utils/specialDataTarget';
+import { SPECIAL_DATA_TARGET, isSpecialDataTargetVisible } from '../utils/geo/specialDataTarget';
 import type { Map as LeafletMap, LayerGroup, Marker, LatLngExpression, DivIcon } from 'leaflet';
 import * as L from 'leaflet';
 // Prefer a Leaflet instance exposed globally (e.g. by another bundle) and fall back to the import.

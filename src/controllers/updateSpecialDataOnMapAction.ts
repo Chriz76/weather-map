@@ -1,7 +1,7 @@
 import { commonDataModel } from '../models/commonDataModel';
 import { fetchSpecialData, selectForecastEntries, buildSpecialDataSummary } from '../services/specialDataService';
 import { logger } from '../utils/logger';
-import { isSpecialDataTargetVisible } from '../utils/specialDataTarget';
+import { isSpecialDataTargetVisible } from '../utils/geo/specialDataTarget';
 import type { Map as LeafletMap } from 'leaflet';
 
 function getReferenceDay(): string {

@@ -9,7 +9,7 @@ import { windBands } from './windBands';
 import { windFieldShader } from './windFieldShader';
 import * as windFieldTextures from './windFieldTextures';
 import type { TileQuad } from './windTileGeometry';
-import type { WindTileGrid, WindTilePoint } from '../services/windTileService';
+import type { WindTileGrid, WindTilePoint } from '../../services/windTileService';
 
 /**
  * deck.gl layers of the wind field: one textured quad plus one arrow layer per tile.

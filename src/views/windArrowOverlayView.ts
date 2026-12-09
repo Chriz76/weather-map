@@ -3,13 +3,13 @@ import { EVENTS, on } from '../utils/events';
 import type { IconLayerProps } from '@deck.gl/layers';
 import { TileLayer } from '@deck.gl/geo-layers';
 import type { Map as LeafletMap } from 'leaflet';
-import { LeafletDeckOverlay } from '../utils/leafletDeckOverlay';
+import { LeafletDeckOverlay } from './leafletDeckOverlay';
 import { providers } from '../config';
 import { getTilePoints } from '../services/windArrowService';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import { logger } from '../utils/logger';
 import * as webgl from '../utils/webgl';
-import { windArrowStyle } from '../utils/windArrowStyle';
+import { windArrowStyle } from '../utils/wind/windArrowStyle';
 
 let overlayInstance: LeafletDeckOverlay | null = null;
 

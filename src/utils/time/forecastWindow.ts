@@ -1,5 +1,5 @@
-import * as timeUtils from './time';
-import type { ForecastItem } from '../types';
+import * as timeUtils from './index';
+import type { ForecastItem } from '../../types';
 
 /**
  * Clamps a point forecast to the window a model run publishes.

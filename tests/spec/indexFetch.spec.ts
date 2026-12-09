@@ -1,6 +1,6 @@
 import { providers } from '../../src/config';
-import { openMeteoProvider } from '../../src/weatherProvider/openMeteoProvider';
-import { AROME, D2 } from '../../src/weatherProvider/providerIds';
+import { fetchIndexData } from '../../src/services/indexService';
+import { AROME, D2 } from '../../src/config/providerIds';
 
 describe('index fetch parsing', () => {
   it('parses weather-data index.json', async () => {
@@ -15,7 +15,7 @@ describe('index fetch parsing', () => {
     // @ts-ignore
     global.fetch = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(sample) }));
 
-    const idx = await openMeteoProvider.fetchIndex(providers[AROME]!);
+    const idx = await fetchIndexData(providers[AROME]!.baseUrl);
     expect(idx.available_timestamps).toBeDefined();
     expect(idx.available_timestamps && idx.available_timestamps.length).toBeGreaterThan(0);
     expect(idx.current_hour).toBe('20260813_1900');
@@ -32,7 +32,7 @@ describe('index fetch parsing', () => {
     // @ts-ignore
     global.fetch = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(sample) }));
 
-    const idx = await openMeteoProvider.fetchIndex(providers[D2]!);
+    const idx = await fetchIndexData(providers[D2]!.baseUrl);
     expect(idx.available_timestamps).toBeDefined();
     expect(idx.available_timestamps && idx.available_timestamps[0]).toBe('20260813_15');
     expect(idx.current_hour).toBe('20260813_19');

@@ -1,7 +1,7 @@
 import { providers } from '../config';
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import { uiStateModel } from '../models/uiStateModel';
-import * as geoBounds from '../utils/geoBounds';
+import * as geoBounds from '../utils/geo/geoBounds';
 import * as mapController from './mapController';
 import { EVENTS, on } from '../utils/events';
 import { logger } from '../utils/logger';

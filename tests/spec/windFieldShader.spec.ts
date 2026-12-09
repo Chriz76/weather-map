@@ -4,8 +4,8 @@
  * The shader is pure string assembly, so it is testable without a GPU: it has to carry the band
  * lookup that `windBands` generates and must not hardcode the band count again.
  */
-import { windBands } from '../../src/utils/windBands';
-import { windFieldShader } from '../../src/utils/windFieldShader';
+import { windBands } from '../../src/utils/wind/windBands';
+import { windFieldShader } from '../../src/utils/wind/windFieldShader';
 
 describe('windFieldShader', () => {
   it('embeds the band lookup generated from the shared table', () => {

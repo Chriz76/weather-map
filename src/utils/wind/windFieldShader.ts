@@ -67,7 +67,7 @@ uniform sampler2D uPalette;
 in vec2 vTexCoord;
 out vec4 fragColor;
 
-// Band boundaries are generated from the shared band table in utils/windBands, so the palette,
+// Band boundaries are generated from the shared band table in utils/wind/windBands, so the palette,
 // the forecast table and this lookup cannot drift apart.
 ${windBands.bandRangeGlsl()}
 

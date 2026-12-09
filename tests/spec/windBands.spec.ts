@@ -1,10 +1,10 @@
 /**
- * Tests for src/utils/windBands.ts.
+ * Tests for src/utils/wind/windBands.ts.
  *
  * The table is the single source of truth for the forecast table classes, the palette texture and
  * the shader's band boundaries, so the tests pin the three derived outputs.
  */
-import { windBands } from '../../src/utils/windBands';
+import { windBands } from '../../src/utils/wind/windBands';
 
 describe('windBands', () => {
   it('exposes one CSS class per band, matching css/forecast-view.css', () => {

@@ -1,6 +1,6 @@
 import type { Device, Texture } from '@luma.gl/core';
 import { windBands } from './windBands';
-import type { WindTileGrid } from '../services/windTileService';
+import type { WindTileGrid } from '../../services/windTileService';
 
 /**
  * GPU textures of the wind field.
