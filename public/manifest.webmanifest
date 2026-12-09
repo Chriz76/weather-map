@@ -2,7 +2,7 @@
   "id": "/",
   "name": "RapidWind – Hourly Wind & Weather Forecasts",
   "short_name": "RapidWind",
-  "description": "Hourly wind, gust and weather forecasts for kite, wing foil and windsurfing. ICON-D2 RUC, AROME PI and HRRR on an interactive map.",
+  "description": "Hourly wind, gust and weather forecasts for kite, wing foil and windsurfing. ICON-D2 RUC, AROME PI, HRRR and RRFS on an interactive map.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

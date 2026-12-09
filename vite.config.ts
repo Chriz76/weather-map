@@ -86,7 +86,6 @@ export default defineConfig({
         },
         {
           // Static, JavaScript-free content page (English) for the RRFS model.
-          // Draft: built and reachable, but not linked from anywhere yet.
           filename: 'rrfs.html',
           template: './rrfs.html'
         }

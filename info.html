@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Documentation &amp; Info | RapidWind – ICON-D2 RUC, AROME PI &amp; HRRR Wind Map</title>
-  <meta name="description" content="What RapidWind shows, how to read the hourly wind map, which models it renders - ICON-D2 RUC, AROME PI and HRRR - where the data comes from and how privacy is handled.">
+  <title>Documentation &amp; Info | RapidWind – ICON-D2 RUC, AROME PI, HRRR &amp; RRFS Wind Map</title>
+  <meta name="description" content="What RapidWind shows, how to read the hourly wind map, which models it renders - ICON-D2 RUC, AROME PI, HRRR and RRFS - where the data comes from and how privacy is handled.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://rapidwind.app/info">
   <meta property="og:type" content="article">
@@ -262,15 +262,16 @@
       <h1>RapidWind documentation</h1>
       <p class="lead">
         RapidWind is a free, ad-free wind and weather map for kite, wing foil and windsurfing.
-        It renders three regional rapid-update models – <strong>ICON-D2 RUC</strong>,
-        <strong>AROME PI</strong> and <strong>HRRR</strong> – and turns any spot on the map into a
-        point forecast with wind speed, gusts, wind direction and weather.
+        It renders regional rapid-update models – <strong>ICON-D2 RUC</strong>,
+        <strong>AROME PI</strong>, <strong>HRRR</strong> and <strong>RRFS</strong> – and turns any spot
+        on the map into a point forecast with wind speed, gusts, wind direction and weather.
       </p>
       <nav class="quick-links" aria-label="Further information">
         <a href="./">Open the map</a>
         <a href="./icon-d2-ruc" hreflang="de" lang="de">ICON-D2 RUC im Detail</a>
         <a href="./arome-pi" hreflang="fr" lang="fr">AROME PI en détail</a>
         <a href="./hrrr-conus" hreflang="en" lang="en">HRRR in detail</a>
+        <a href="./rrfs" hreflang="en" lang="en">RRFS in detail</a>
         <a href="https://github.com/Chriz76/weather-map">Source code on GitHub</a>
       </nav>
     </header>
@@ -296,7 +297,7 @@
         <ul>
           <li>
             <strong>Model switch:</strong> the logo row at the top toggles between ICON-D2 RUC,
-            AROME PI and HRRR. Each model covers a different region.
+            AROME PI, HRRR and RRFS. Each model covers a different region.
           </li>
           <li>
             <strong>Timeline:</strong> step through the forecast hours. Map and point forecast always
@@ -322,7 +323,7 @@
       </section>
 
       <section id="models">
-        <h2>The three models</h2>
+        <h2>The models</h2>
         <table>
           <caption>Resolution, run cadence, output interval and horizon of what the map renders.</caption>
           <thead>
@@ -360,25 +361,35 @@
               <td>15 min for 6 h, then hourly</td>
               <td>18 h</td>
             </tr>
+            <tr>
+              <th scope="row">RRFS</th>
+              <td>Continental United States</td>
+              <td>3 km</td>
+              <td>hourly</td>
+              <td>15 min for 6 h, then hourly</td>
+              <td>18 h</td>
+            </tr>
           </tbody>
         </table>
         <p>
           ICON-D2 RUC is requested at its native hourly step: the DWD publishes neither 10 m wind nor
           weather codes below one hour for the RUC, so a 15-minute series would only interpolate the
-          hourly field. AROME PI and HRRR do publish 15-minute steps; the map shows them for the first
+          hourly field. AROME PI, HRRR and RRFS do publish 15-minute steps; the map shows them for the first
           six hours and switches to hourly values after that.
         </p>
         <p>
           The models themselves reach further than the map. An ICON-D2 RUC run covers 27 h, AROME France
-          continues beyond AROME PI, and HRRR runs go out to 48 h. The map and the timeline end where the
-          data pipeline stops publishing – 24 h, 22 h and 18 h respectively. Point forecasts may extend a
-          little further, because they come from Open-Meteo instead of the pipeline.
+          continues beyond AROME PI, HRRR runs go out to 48 h and RRFS runs to 84 h. The map and the
+          timeline end where the data pipeline stops publishing – 24 h, 22 h, 18 h and 18 h respectively.
+          Point forecasts may extend a little further, because they come from Open-Meteo instead of the
+          pipeline.
         </p>
         <p>
           Deeper background per model:
           <a href="./icon-d2-ruc" hreflang="de" lang="de">ICON-D2 RUC</a>,
           <a href="./arome-pi" hreflang="fr" lang="fr">AROME PI</a>,
-          <a href="./hrrr-conus" hreflang="en" lang="en">HRRR</a>.
+          <a href="./hrrr-conus" hreflang="en" lang="en">HRRR</a>,
+          <a href="./rrfs" hreflang="en" lang="en">RRFS</a>.
         </p>
       </section>
 
@@ -419,8 +430,12 @@
             point forecasts and weather codes through <a href="https://open-meteo.com/">Open-Meteo</a>.
           </li>
           <li>
+            <strong>RRFS:</strong> NOAA RRFS model data; wind tiles from the RapidWind data pipeline,
+            point forecasts and weather codes through <a href="https://open-meteo.com/">Open-Meteo</a>.
+          </li>
+          <li>
             <strong>Point forecasts and weather codes:</strong>
-            <a href="https://open-meteo.com/">Open-Meteo</a> for all three providers, including the
+            <a href="https://open-meteo.com/">Open-Meteo</a> for all providers, including the
             WMO weather codes.
           </li>
           <li>

@@ -166,7 +166,7 @@
               "name": "What about Europe or the UK?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "HRRR has no data there. RapidWind carries two European models instead: ICON-D2 RUC for Germany and Central Europe, and AROME PI for France and its neighbors. Spots in the UK and Ireland fall outside all three model areas."
+                "text": "HRRR has no data there. RapidWind carries European models instead, among them ICON-D2 RUC for Germany and Central Europe and AROME PI for France and its neighbors. Spots in the UK and Ireland fall outside these model areas."
               }
             }
           ]
@@ -333,8 +333,9 @@
           there is no public HRRR forecast ensemble. A single run is a single scenario.
         </li>
         <li>
-          <strong>A successor is in the works.</strong> RRFS is designed to replace RAP, HRRR and NAM;
-          until it is declared operational, HRRR remains the product to use.
+          <strong>RRFS is live alongside.</strong> Its successor is already in RapidWind: RRFS runs the
+          same 3 km CONUS grid to 84 hours. HRRR has no announced end date; compare both on the
+          <a href="./rrfs">RRFS page</a>.
         </li>
       </ul>
       <div class="note">
@@ -503,8 +504,8 @@
     <section class="card" id="coverage" aria-labelledby="coverage-title">
       <h2 id="coverage-title">Not in the US? Which model to use</h2>
       <p>
-        RapidWind carries three models with different, only partly overlapping areas. Where no model
-        reaches, the map stays blank — that means “no model”, not “no wind”.
+        RapidWind combines several regional models with different, only partly overlapping areas. Where
+        no model reaches, the map stays blank — that means “no model”, not “no wind”.
       </p>
       <table>
         <caption>Model coverage</caption>
@@ -518,8 +519,8 @@
         <tbody>
           <tr>
             <th scope="row">United States (CONUS)</th>
-            <td>HRRR — 3 km, hourly</td>
-            <td><a href="./hrrr-conus">This page</a></td>
+            <td>HRRR — 3 km, hourly; RRFS also live</td>
+            <td><a href="./hrrr-conus">This page</a> · <a href="./rrfs">RRFS</a></td>
           </tr>
           <tr>
             <th scope="row">Germany, Austria, Switzerland, Benelux</th>
@@ -731,9 +732,9 @@
       <details>
         <summary><h3>What about Europe or the UK?</h3></summary>
         <p>
-          HRRR has no data there. RapidWind carries two European models instead: ICON-D2 RUC for Germany
-          and Central Europe, and AROME PI for France and its neighbors. Spots in the UK and Ireland fall
-          outside all three model areas.
+          HRRR has no data there. RapidWind carries European models instead, among them ICON-D2 RUC for
+          Germany and Central Europe and AROME PI for France and its neighbors. Spots in the UK and
+          Ireland fall outside these model areas.
         </p>
       </details>
     </section>
@@ -794,6 +795,7 @@
       <a href="/">Open the map</a>
       <a href="./icon-d2-ruc" hreflang="de" lang="de">ICON-D2 RUC in detail (German)</a>
       <a href="./arome-pi" hreflang="fr" lang="fr">AROME PI in detail (French)</a>
+      <a href="./rrfs" hreflang="en" lang="en">RRFS in detail (English)</a>
       <a href="./info">Project, architecture and data pipeline</a>
     </nav>
     <p>

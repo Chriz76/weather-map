@@ -1,7 +1,7 @@
 import { weatherProviderModel } from '../models/weatherProviderModel';
 import type { Map as LeafletMap } from 'leaflet';
 
-const SHARE_TEXT = 'High-res ICON-D2 RUC, AROME and HRRR wind maps. Free & open-source.';
+const SHARE_TEXT = 'High-res ICON-D2 RUC, AROME, KNMI, HRRR and RRFS wind maps. Free & open-source.';
 
 function buildShareUrl(lat: number, lng: number, providerId: string): string {
   const url = new URL(window.location.origin + window.location.pathname);

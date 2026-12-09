@@ -1,12 +1,13 @@
-# RapidWind – ICON-D2 RUC, AROME PI & HRRR Wind Map
+# RapidWind – ICON-D2 RUC, AROME PI, HRRR & RRFS Wind Map
 
 [![Live App](https://img.shields.io/badge/Live-Demo-blue?style=flat-square)](https://rapidwind.app/)
 [![Data Pipeline Repo](https://img.shields.io/badge/Data-Repository-green?style=flat-square)](https://github.com/Chriz76/weather-data)
 
-Free, ad-free wind and weather map for kite, wing foil and windsurfing. It renders three regional
+Free, ad-free wind and weather map for kite, wing foil and windsurfing. It renders regional
 rapid-update models — **ICON-D2 RUC** (DWD, 2.2 km, hourly runs), **AROME PI** (Météo-France, 2.5 km
-with a 1.3 km gust field) and **HRRR** (NOAA, 3 km) — and turns any spot on the map into a point
-forecast with wind, gusts, direction and the WMO weather code.
+with a 1.3 km gust field), **HRRR** (NOAA, 3 km) and **RRFS** (NOAA, 3 km, the successor to HRRR and
+NAM) — and turns any spot on the map into a point forecast with wind, gusts, direction and the WMO
+weather code.
 
 [![App Screenshot](public/Screenshot_20260814-120701_Chrome.png)](https://rapidwind.app/)
 
@@ -27,6 +28,7 @@ The user-facing documentation lives on the app itself, not in this README:
 | [ICON-D2 RUC](https://rapidwind.app/icon-d2-ruc) (German) | Update cycle, 27 h model run, resolution, where the model stops |
 | [AROME PI](https://rapidwind.app/arome-pi) (French) | Immediate forecast, 6 h PI range at 15-minute steps, limits |
 | [HRRR](https://rapidwind.app/hrrr-conus) (English) | 3 km grid, 15-minute steps for the first 6 h, radar assimilation, limits |
+| [RRFS](https://rapidwind.app/rrfs) (English) | 3 km grid, hourly runs to 84 h, 15-minute steps, REFS ensemble, limits |
 
 Background reading: [Why standard wind forecasts fail](https://medium.com/@christianzink/why-standard-wind-forecasts-fail-the-power-of-dwds-icon-d2-ruc-model-for-wind-sports-acf2ebd88412) ·
 [Related project: kitespots.zink.tv](https://kitespots.zink.tv)
@@ -46,18 +48,19 @@ Ingestion and frontend are kept in two repositories so deployment and data pipel
 
 ## Providers
 
-Three rapid-update models are available; switch them with the toggle in the logo row.
+The rapid-update models are switched with the toggle in the logo row.
 
 | Provider | Area | Resolution | Cycle / steps on the map | Map horizon | Sources |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **ICON-D2 RUC** | Germany and Central Europe | 2.2 km | hourly runs, hourly steps | 24 h | DWD ICON-D2 RUC (`dwd_icon_d2_ruc_native`) via Open-Meteo |
 | **AROME PI** | France and Western Europe | 2.5 km (1.3 km gusts) | hourly runs, 15 min for 6 h, hourly after | 22 h | Météo-France via Open-Meteo |
 | **HRRR** | CONUS | 3 km | hourly runs, 15 min for 6 h, hourly after | 18 h | NOAA HRRR via Open-Meteo |
+| **RRFS** | CONUS | 3 km | hourly runs, 15 min for 6 h, hourly after | 18 h | NOAA RRFS via Open-Meteo (`ncep_rrfs_seamless`) |
 
 The ranges above are what the data pipeline publishes. The models themselves reach further: ICON-D2 RUC
-runs cover 27 h, HRRR runs go out to 48 h. Point forecasts and the WMO weather codes for all three
-providers come from Open-Meteo. Why 2–3 km grids and hourly runs matter for wind sports is explained on
-[rapidwind.app/info](https://rapidwind.app/info).
+runs cover 27 h, HRRR runs go out to 48 h and RRFS runs to 84 h. Point forecasts and the WMO weather
+codes for all providers come from Open-Meteo. Why 2–3 km grids and hourly runs matter for wind sports
+is explained on [rapidwind.app/info](https://rapidwind.app/info).
 
 ---
 
@@ -74,7 +77,7 @@ The project implements a decoupled, entirely serverless **Two-Repository Archite
 ### 2. Frontend Visualization (`weather-map`)
 * The client-side application loads the lightweight spatial arrays on-demand based on the user's selected timeline node.
 * **Coordinate Interpolation:** When a user interacts with the map interface, the application translates the mouse pointer's geospatial coordinate (Latitude/Longitude) to extract the precise point-forecast value from the underlying data matrix.
-* **HRRR wind tiles:** HRRR publishes its wind field as a static tile pyramid instead of a rendered image. `index.json` names the run and a `tiles_url` template; each tile is an int16-delta payload that the client decodes and draws as a coloured field plus arrows (WebGL2 via deck.gl). Point forecasts come from Open-Meteo's `gfs_hrrr` model and only exist inside CONUS.
+* **HRRR and RRFS wind tiles:** both models publish their wind field as a static tile pyramid instead of a rendered image. `index.json` names the run and a `tiles_url` template; each tile is an int16-delta payload that the client decodes and draws as a coloured field plus arrows (WebGL2 via deck.gl). Point forecasts come from Open-Meteo's `gfs_hrrr` and `ncep_rrfs_seamless` models and only exist inside CONUS.
 
 ---
 
@@ -88,7 +91,7 @@ The project implements a decoupled, entirely serverless **Two-Repository Archite
 
 ```bash
 npm install
-npm run dev        # dev server on :3000, content pages under /info, /icon-d2-ruc, /arome-pi, /hrrr-conus
+npm run dev        # dev server on :3000, content pages under /info, /icon-d2-ruc, /arome-pi, /hrrr-conus, /rrfs
 npm run typecheck
 npm run lint:ci
 npm test
@@ -107,6 +110,7 @@ hobby purposes and pursues no commercial interests.
 * **ICON-D2 RUC:** Deutscher Wetterdienst (DWD) - OpenData.
 * **AROME PI:** [Open-Meteo](https://open-meteo.com/) using [Météo-France](https://meteofrance.com/) model data.
 * **HRRR:** NOAA HRRR model data, point forecasts via [Open-Meteo](https://open-meteo.com/), wind tiles from the `hrrr-data` pipeline.
+* **RRFS:** NOAA RRFS model data, point forecasts via [Open-Meteo](https://open-meteo.com/), wind tiles from the RapidWind data pipeline.
 * **Icon Attribution:** [Weather Icons](https://erikflowers.github.io/weather-icons/) by Erik Flowers (SIL OFL 1.1 / MIT) for the forecast weather icons.
 * **Author:** [Chriz76](https://github.com/Chriz76)
 

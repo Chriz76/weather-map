@@ -1,12 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!--
-    Draft page: /rrfs is built and reachable but not linked anywhere yet.
-    When the RRFS layer goes live in the map: switch robots to "index,follow",
-    add the page to the footers / coverage tables / sitemap, and point the CTAs
-    at ?model=rrfs.
-  -->
+  <!-- Static, JavaScript-free content page (English) for the RRFS model. -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>RRFS: 3 km rapid refresh with an 84-hour horizon</title>
@@ -14,7 +9,7 @@
     name="description"
     content="RRFS explained: 3 km CONUS grid, a new run every hour, 84-hour range, 15-minute steps for the first 18 hours and a five-member REFS ensemble. What it means for wind sports in the US."
   />
-  <meta name="robots" content="noindex,nofollow" />
+  <meta name="robots" content="index,follow,max-image-preview:large" />
   <link rel="canonical" href="https://rapidwind.app/rrfs" />
 
   <meta property="og:type" content="article" />
@@ -59,10 +54,10 @@
           "@type": "TechArticle",
           "@id": "https://rapidwind.app/rrfs#article",
           "headline": "RRFS: 3 km rapid refresh with an 84-hour horizon",
-          "description": "How NOAA's RRFS works: 3 km CONUS grid, hourly runs to 84 hours, 15-minute output for the first 18 hours, the five-member REFS ensemble, limits and what the RapidWind map will show.",
+          "description": "How NOAA's RRFS works: 3 km CONUS grid, hourly runs to 84 hours, 15-minute output for the first 18 hours, the five-member REFS ensemble, limits and what the RapidWind map shows.",
           "inLanguage": "en",
           "datePublished": "2026-11-21",
-          "dateModified": "2026-11-21",
+          "dateModified": "2026-12-09",
           "isAccessibleForFree": true,
           "image": "https://rapidwind.app/og-image.jpg",
           "mainEntityOfPage": {
@@ -124,7 +119,7 @@
               "name": "How often does RRFS update?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Every hour, all day. Each deterministic run goes out 84 hours: 15-minute steps for the first 18 hours, hourly after that. The five-member REFS ensemble runs four times a day (00, 06, 12 and 18 UTC) to 60 hours. Bottom left, the line “Updated … | Next ~…” gives the last update and the estimated next run."
+                "text": "Every hour, all day. Each deterministic run goes out 84 hours: 15-minute steps for the first 18 hours, hourly after that. The five-member REFS ensemble runs four times a day (00, 06, 12 and 18 UTC) to 60 hours. RapidWind’s timeline shows the first 18 hours of the run: 15-minute steps for six hours, hourly after. Bottom left, the line “Updated … | Next ~…” gives the last update and the estimated next run."
               }
             },
             {
@@ -132,7 +127,7 @@
               "name": "What output interval does RRFS use?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "15 minutes for the first 18 hours, hourly from hour 19 to hour 84. For wind sports the 15-minute part is the interesting one: it is where sea breeze, outflow and thermal breeze change fastest. The longer hourly part is for planning the next days, not for timing a gust front."
+                "text": "15 minutes for the first 18 hours, hourly from hour 19 to hour 84. On the map the timeline stops at hour 18: 15-minute steps for the first six hours, hourly after. For wind sports the 15-minute part is the interesting one: it is where sea breeze, outflow and thermal breeze change fastest. The longer hourly part is for planning the next days, not for timing a gust front."
               }
             },
             {
@@ -140,7 +135,7 @@
               "name": "Does RRFS replace the HRRR and the NAM?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes. RRFS is the operational successor to the RAP, the HRRR and the NAM nests. The HRRR and NAM feeds are being retired at the end of November 2026; Open-Meteo already carries RRFS as their replacement. RapidWind's US layer still uses HRRR and will move to RRFS when the new pipeline is live."
+                "text": "Yes. RRFS is the designated successor to the RAP, the HRRR and the NAM nests. NAM has left the Open-Meteo feed, but HRRR has no end date: it runs alongside RRFS, and Open-Meteo ties a future discontinuation to RRFSv2. RapidWind renders both US models side by side: pick HRRR or RRFS in the model switch."
               }
             },
             {
@@ -188,7 +183,7 @@
               "name": "What about Europe or the UK?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "RRFS has no data there. RapidWind carries two European models instead: ICON-D2 RUC for Germany and Central Europe, and AROME PI for France and its neighbors. Spots in the UK and Ireland fall outside all three model areas."
+                "text": "RRFS has no data there. RapidWind carries European models instead, among them ICON-D2 RUC for Germany and Central Europe and AROME PI for France and its neighbors. Spots in the UK and Ireland fall outside these model areas."
               }
             }
           ]
@@ -218,25 +213,28 @@
         runs alongside it.
       </p>
       <div class="cta-row">
-        <a class="cta cta--primary" href="/?model=hrrr">Open the US map (HRRR today)</a>
+        <a class="cta cta--primary" href="/?model=rrfs">Open the RRFS map</a>
         <a class="cta cta--secondary" href="#spots">Jump to a spot</a>
       </div>
     </header>
 
     <section class="card" aria-labelledby="status">
-      <h2 id="status">Where this model stands</h2>
+      <h2 id="status">RRFS and HRRR side by side</h2>
       <p>
-        RRFS is operational at NOAA and is replacing the RAP, the HRRR and the NAM in the
-        production suite. RapidWind’s US layer still runs on the HRRR: the wind tiles and the point
-        forecast come from the existing HRRR pipeline. This page describes the model that takes over;
-        the map switches when the RRFS pipeline is live. Until then, every US link on this page opens
-        the map with HRRR selected.
+        RRFS is live in RapidWind, next to the HRRR. Both render the same CONUS tile field on the same
+        3&nbsp;km grid, and the model switch sits in the logo row. HRRR remains the default US model when
+        no model is specified; every link on this page opens the map with RRFS selected.
+      </p>
+      <p>
+        The map timeline covers the first 18 hours of a run for both US models: 15-minute steps for the
+        first six hours, hourly values after that. The models themselves reach further — HRRR to
+        48 hours, RRFS to 84 hours.
       </p>
       <div class="note">
-        <strong>Why write about it before it is on the map?</strong>
-        Because the change is substantial: a longer range, a different core, an ensemble in the same
-        system — and the same 3&nbsp;km, 15-minute detail that makes the US layer useful for session
-        planning.
+        <strong>Point forecast and tiles come from different places.</strong>
+        The wind field is a tile pyramid from the RapidWind pipeline (<code>rrfs.b-cdn.net</code>). The
+        point forecast comes from Open-Meteo’s <code>ncep_rrfs_seamless</code>, which serves the
+        15-minute CONUS grid while it is published and hourly steps afterwards.
       </div>
     </section>
 
@@ -253,7 +251,7 @@
         </div>
         <div class="fact">
           <dt>Range</dt>
-          <dd>84 h</dd>
+          <dd>84 h (18 h on the map)</dd>
         </div>
         <div class="fact">
           <dt>Output interval</dt>
@@ -271,7 +269,8 @@
       <p class="region-note">
         Sources: NOAA/NCEP product inventory and the NOMADS production tree. The deterministic CONUS run
         cycles hourly and publishes hourly files to hour 84 plus 15-minute sub-hourly files for the first
-        18 hours. REFS cycles four times a day and runs to 60 hours.
+        18 hours. REFS cycles four times a day and runs to 60 hours. RapidWind’s tile pipeline publishes
+        the first 18 hours of that run: 15-minute steps for six hours, hourly values after.
       </p>
     </section>
 
@@ -323,8 +322,9 @@
           half days, not just the rest of today. The 15-minute detail still stops at hour 18.
         </li>
         <li>
-          <strong>One model instead of three.</strong> RRFS absorbs the RAP, the HRRR and the NAM nests.
-          The HRRR and NAM feeds are retired at the end of November 2026.
+          <strong>The long-term replacement for RAP, HRRR and NAM.</strong> RRFS is their designated
+          successor. NAM has left the Open-Meteo feed; HRRR keeps running alongside RRFS, and NOAA has no
+          end date for it — Open-Meteo only ties a future discontinuation to RRFSv2.
         </li>
         <li>
           <strong>A different core.</strong> RRFS is built on the FV3 limited-area core, the same
@@ -343,12 +343,12 @@
       </ul>
 
       <div class="note">
-        <strong>What the RapidWind map shows today</strong>
-        The colored wind field and the point forecast still come from the HRRR: tile pyramid plus
-        Open-Meteo’s HRRR feed. Open-Meteo already serves the RRFS grids (<code>ncep_rrfs_conus</code>,
-        <code>ncep_rrfs_conus_15min</code> and <code>ncep_rrfs_north_america</code>), so the switch is a
-        pipeline question, not a data-availability question. Bottom left, “Updated … | Next ~…” keeps
-        showing the run and sync time of whichever model is active.
+        <strong>What the RapidWind map shows</strong>
+        RRFS is wired up next to the HRRR: a tile pyramid from the RapidWind pipeline plus the point
+        forecast from Open-Meteo’s <code>ncep_rrfs_seamless</code>. Both US models publish 18 hours on the
+        map — 15-minute steps for the first six hours, hourly after — and the point forecast is trimmed
+        to the same window. Bottom left, “Updated … | Next ~…” shows the run and sync time of the active
+        model.
       </div>
     </section>
 
@@ -429,7 +429,7 @@
     </section>
 
     <section class="card" aria-labelledby="comparison">
-      <h2 id="comparison">RRFS compared with the models it replaces</h2>
+      <h2 id="comparison">RRFS compared with HRRR and NAM</h2>
       <table>
         <caption>Model comparison at a glance</caption>
         <thead>
@@ -472,10 +472,10 @@
             <td>5-member REFS</td>
           </tr>
           <tr>
-            <th scope="row">Status, November 2026</th>
-            <td>retiring end of November</td>
-            <td>retired, feed ends November</td>
-            <td>operational successor</td>
+            <th scope="row">Status, December 2026</th>
+            <td>live; no end date, discontinuation tied to a future RRFSv2</td>
+            <td>retired</td>
+            <td>live, parallel to HRRR</td>
           </tr>
           <tr>
             <th scope="row">Use for wind sports</th>
@@ -487,15 +487,14 @@
       </table>
       <p class="region-note">
         Values from NOAA/NCEP documentation and Open-Meteo’s model table. The NAM CONUS nest is listed
-        because RRFS replaces it; the two are not meant to be used side by side once the transition is
-        complete.
+        because RRFS is its designated successor; HRRR still runs in parallel.
       </p>
     </section>
 
     <section class="card" aria-labelledby="read">
       <h2 id="read">How to read the map</h2>
       <p>
-        The reading rules do not change when the US layer moves from HRRR to RRFS:
+        The reading rules are the same for both US models:
       </p>
       <ul>
         <li>
@@ -526,8 +525,8 @@
           A calm hour can still contain a few spikes. Look at mean wind <em>and</em> gust.
         </li>
         <li>
-          <strong>Model switch, top left:</strong> ICON-D2 RUC for Germany and Central Europe, AROME PI for
-          France, the US model for North America.
+          <strong>Model switch, top left:</strong> ICON-D2 RUC for Germany and Central Europe, AROME PI
+          for France, HRRR and RRFS for North America.
         </li>
       </ul>
       <p>
@@ -585,8 +584,8 @@
     <section class="card" id="coverage" aria-labelledby="coverage-title">
       <h2 id="coverage-title">Not in the US? Which model to use</h2>
       <p>
-        RapidWind carries three models with different, only partly overlapping areas. Where no model
-        reaches, the map stays blank — that means “no model”, not “no wind”.
+        RapidWind combines several regional models with different, only partly overlapping areas. Where
+        no model reaches, the map stays blank — that means “no model”, not “no wind”.
       </p>
       <table>
         <caption>Model coverage</caption>
@@ -600,7 +599,12 @@
         <tbody>
           <tr>
             <th scope="row">United States (CONUS)</th>
-            <td>HRRR — 3 km, hourly; RRFS is the successor</td>
+            <td>RRFS — 3 km, hourly; 18 h on the map</td>
+            <td><a href="./rrfs">This page</a></td>
+          </tr>
+          <tr>
+            <th scope="row">United States (CONUS), also live</th>
+            <td>HRRR — 3 km, hourly; 18 h on the map</td>
             <td><a href="./hrrr-conus">HRRR detail page</a></td>
           </tr>
           <tr>
@@ -632,115 +636,115 @@
       <h2 id="spots-title">US spots covered by the RRFS grid</h2>
       <p>
         The 3&nbsp;km CONUS grid is the same one the HRRR used, so the same spots apply. A click opens the
-        map at that coordinate with the current US model — HRRR until the RRFS switch — and the point
-        forecast loaded. Coordinates are approximate reference points near the launch — beach, harbor or
-        parking — and not the riding area itself.
+        map at that coordinate with RRFS selected and the point forecast loaded. Coordinates are
+        approximate reference points near the launch — beach, harbor or parking — and not the riding area
+        itself.
       </p>
 
       <h3>New York, Connecticut and New England</h3>
       <ul class="spot-list">
-        <li><a href="/?lat=40.9279&amp;lon=-73.7518&amp;model=hrrr">Larchmont Harbor, NY</a></li>
-        <li><a href="/?lat=40.9807&amp;lon=-73.6837&amp;model=hrrr">Rye Playland, NY</a></li>
-        <li><a href="/?lat=41.0265&amp;lon=-73.6285&amp;model=hrrr">Greenwich, CT</a></li>
-        <li><a href="/?lat=41.0473&amp;lon=-73.5010&amp;model=hrrr">Cove Island Park, CT</a></li>
-        <li><a href="/?lat=41.0848&amp;lon=-73.3954&amp;model=hrrr">Calf Pasture Beach, CT</a></li>
-        <li><a href="/?lat=41.4373&amp;lon=-71.4512&amp;model=hrrr">Narragansett Town Beach, RI</a></li>
-        <li><a href="/?lat=41.3223&amp;lon=-71.8162&amp;model=hrrr">Misquamicut, RI</a></li>
-        <li><a href="/?lat=41.6348&amp;lon=-70.2786&amp;model=hrrr">Kalmus Beach, MA</a></li>
-        <li><a href="/?lat=41.6646&amp;lon=-70.1728&amp;model=hrrr">West Dennis, MA</a></li>
-        <li><a href="/?lat=41.3585&amp;lon=-70.5070&amp;model=hrrr">Katama, Martha’s Vineyard, MA</a></li>
-        <li><a href="/?lat=41.2835&amp;lon=-70.0995&amp;model=hrrr">Jetties Beach, Nantucket, MA</a></li>
-        <li><a href="/?lat=41.0096&amp;lon=-72.0681&amp;model=hrrr">Napeague, NY</a></li>
+        <li><a href="/?lat=40.9279&amp;lon=-73.7518&amp;model=rrfs">Larchmont Harbor, NY</a></li>
+        <li><a href="/?lat=40.9807&amp;lon=-73.6837&amp;model=rrfs">Rye Playland, NY</a></li>
+        <li><a href="/?lat=41.0265&amp;lon=-73.6285&amp;model=rrfs">Greenwich, CT</a></li>
+        <li><a href="/?lat=41.0473&amp;lon=-73.5010&amp;model=rrfs">Cove Island Park, CT</a></li>
+        <li><a href="/?lat=41.0848&amp;lon=-73.3954&amp;model=rrfs">Calf Pasture Beach, CT</a></li>
+        <li><a href="/?lat=41.4373&amp;lon=-71.4512&amp;model=rrfs">Narragansett Town Beach, RI</a></li>
+        <li><a href="/?lat=41.3223&amp;lon=-71.8162&amp;model=rrfs">Misquamicut, RI</a></li>
+        <li><a href="/?lat=41.6348&amp;lon=-70.2786&amp;model=rrfs">Kalmus Beach, MA</a></li>
+        <li><a href="/?lat=41.6646&amp;lon=-70.1728&amp;model=rrfs">West Dennis, MA</a></li>
+        <li><a href="/?lat=41.3585&amp;lon=-70.5070&amp;model=rrfs">Katama, Martha’s Vineyard, MA</a></li>
+        <li><a href="/?lat=41.2835&amp;lon=-70.0995&amp;model=rrfs">Jetties Beach, Nantucket, MA</a></li>
+        <li><a href="/?lat=41.0096&amp;lon=-72.0681&amp;model=rrfs">Napeague, NY</a></li>
       </ul>
 
       <h3>Long Island, New Jersey and Delmarva</h3>
       <ul class="spot-list">
-        <li><a href="/?lat=40.8884&amp;lon=-72.4631&amp;model=hrrr">Shinnecock, NY</a></li>
-        <li><a href="/?lat=40.4700&amp;lon=-74.0000&amp;model=hrrr">Sandy Hook, NJ</a></li>
-        <li><a href="/?lat=39.7532&amp;lon=-74.2229&amp;model=hrrr">Barnegat Bay, NJ</a></li>
-        <li><a href="/?lat=38.9351&amp;lon=-74.9060&amp;model=hrrr">Cape May, NJ</a></li>
-        <li><a href="/?lat=38.6929&amp;lon=-75.0746&amp;model=hrrr">Dewey Beach, DE</a></li>
-        <li><a href="/?lat=38.3365&amp;lon=-75.0849&amp;model=hrrr">Ocean City, MD</a></li>
-        <li><a href="/?lat=38.0918&amp;lon=-75.2038&amp;model=hrrr">Assateague, MD</a></li>
+        <li><a href="/?lat=40.8884&amp;lon=-72.4631&amp;model=rrfs">Shinnecock, NY</a></li>
+        <li><a href="/?lat=40.4700&amp;lon=-74.0000&amp;model=rrfs">Sandy Hook, NJ</a></li>
+        <li><a href="/?lat=39.7532&amp;lon=-74.2229&amp;model=rrfs">Barnegat Bay, NJ</a></li>
+        <li><a href="/?lat=38.9351&amp;lon=-74.9060&amp;model=rrfs">Cape May, NJ</a></li>
+        <li><a href="/?lat=38.6929&amp;lon=-75.0746&amp;model=rrfs">Dewey Beach, DE</a></li>
+        <li><a href="/?lat=38.3365&amp;lon=-75.0849&amp;model=rrfs">Ocean City, MD</a></li>
+        <li><a href="/?lat=38.0918&amp;lon=-75.2038&amp;model=rrfs">Assateague, MD</a></li>
       </ul>
 
       <h3>Outer Banks and the Southeast</h3>
       <ul class="spot-list">
-        <li><a href="/?lat=36.0646&amp;lon=-75.7057&amp;model=hrrr">Kitty Hawk, NC</a></li>
-        <li><a href="/?lat=35.9574&amp;lon=-75.6241&amp;model=hrrr">Nags Head, NC</a></li>
-        <li><a href="/?lat=35.3610&amp;lon=-75.5050&amp;model=hrrr">Canadian Hole, NC</a></li>
-        <li><a href="/?lat=35.5669&amp;lon=-75.4685&amp;model=hrrr">Waves, NC</a></li>
-        <li><a href="/?lat=34.2085&amp;lon=-77.7964&amp;model=hrrr">Wrightsville Beach, NC</a></li>
-        <li><a href="/?lat=32.7632&amp;lon=-79.8368&amp;model=hrrr">Sullivan’s Island, SC</a></li>
-        <li><a href="/?lat=32.0002&amp;lon=-80.8457&amp;model=hrrr">Tybee Island, GA</a></li>
+        <li><a href="/?lat=36.0646&amp;lon=-75.7057&amp;model=rrfs">Kitty Hawk, NC</a></li>
+        <li><a href="/?lat=35.9574&amp;lon=-75.6241&amp;model=rrfs">Nags Head, NC</a></li>
+        <li><a href="/?lat=35.3610&amp;lon=-75.5050&amp;model=rrfs">Canadian Hole, NC</a></li>
+        <li><a href="/?lat=35.5669&amp;lon=-75.4685&amp;model=rrfs">Waves, NC</a></li>
+        <li><a href="/?lat=34.2085&amp;lon=-77.7964&amp;model=rrfs">Wrightsville Beach, NC</a></li>
+        <li><a href="/?lat=32.7632&amp;lon=-79.8368&amp;model=rrfs">Sullivan’s Island, SC</a></li>
+        <li><a href="/?lat=32.0002&amp;lon=-80.8457&amp;model=rrfs">Tybee Island, GA</a></li>
       </ul>
 
       <h3>Florida</h3>
       <ul class="spot-list">
-        <li><a href="/?lat=25.7121&amp;lon=-80.1539&amp;model=hrrr">Crandon Park, FL</a></li>
-        <li><a href="/?lat=25.7350&amp;lon=-80.1600&amp;model=hrrr">Hobie Beach, FL</a></li>
-        <li><a href="/?lat=26.9342&amp;lon=-80.0942&amp;model=hrrr">Jupiter, FL</a></li>
-        <li><a href="/?lat=28.3206&amp;lon=-80.6092&amp;model=hrrr">Cocoa Beach, FL</a></li>
-        <li><a href="/?lat=27.8534&amp;lon=-82.5459&amp;model=hrrr">Picnic Island, Tampa, FL</a></li>
-        <li><a href="/?lat=27.7380&amp;lon=-82.7530&amp;model=hrrr">Upham Beach, FL</a></li>
-        <li><a href="/?lat=27.2679&amp;lon=-82.5453&amp;model=hrrr">Siesta Key, FL</a></li>
-        <li><a href="/?lat=26.4527&amp;lon=-81.9501&amp;model=hrrr">Fort Myers Beach, FL</a></li>
+        <li><a href="/?lat=25.7121&amp;lon=-80.1539&amp;model=rrfs">Crandon Park, FL</a></li>
+        <li><a href="/?lat=25.7350&amp;lon=-80.1600&amp;model=rrfs">Hobie Beach, FL</a></li>
+        <li><a href="/?lat=26.9342&amp;lon=-80.0942&amp;model=rrfs">Jupiter, FL</a></li>
+        <li><a href="/?lat=28.3206&amp;lon=-80.6092&amp;model=rrfs">Cocoa Beach, FL</a></li>
+        <li><a href="/?lat=27.8534&amp;lon=-82.5459&amp;model=rrfs">Picnic Island, Tampa, FL</a></li>
+        <li><a href="/?lat=27.7380&amp;lon=-82.7530&amp;model=rrfs">Upham Beach, FL</a></li>
+        <li><a href="/?lat=27.2679&amp;lon=-82.5453&amp;model=rrfs">Siesta Key, FL</a></li>
+        <li><a href="/?lat=26.4527&amp;lon=-81.9501&amp;model=rrfs">Fort Myers Beach, FL</a></li>
       </ul>
 
       <h3>Gulf Coast and Texas</h3>
       <ul class="spot-list">
-        <li><a href="/?lat=30.2555&amp;lon=-88.1097&amp;model=hrrr">Dauphin Island, AL</a></li>
-        <li><a href="/?lat=29.3014&amp;lon=-94.7977&amp;model=hrrr">Galveston, TX</a></li>
-        <li><a href="/?lat=27.4890&amp;lon=-97.2920&amp;model=hrrr">Bird Island Basin, TX</a></li>
-        <li><a href="/?lat=26.1037&amp;lon=-97.1647&amp;model=hrrr">South Padre Island, TX</a></li>
+        <li><a href="/?lat=30.2555&amp;lon=-88.1097&amp;model=rrfs">Dauphin Island, AL</a></li>
+        <li><a href="/?lat=29.3014&amp;lon=-94.7977&amp;model=rrfs">Galveston, TX</a></li>
+        <li><a href="/?lat=27.4890&amp;lon=-97.2920&amp;model=rrfs">Bird Island Basin, TX</a></li>
+        <li><a href="/?lat=26.1037&amp;lon=-97.1647&amp;model=rrfs">South Padre Island, TX</a></li>
       </ul>
 
       <h3>Southern California</h3>
       <ul class="spot-list">
-        <li><a href="/?lat=32.5839&amp;lon=-117.1131&amp;model=hrrr">Imperial Beach, CA</a></li>
-        <li><a href="/?lat=32.6859&amp;lon=-117.1831&amp;model=hrrr">Coronado, CA</a></li>
-        <li><a href="/?lat=32.7726&amp;lon=-117.2303&amp;model=hrrr">Fiesta Island, Mission Bay, CA</a></li>
-        <li><a href="/?lat=33.7572&amp;lon=-118.1370&amp;model=hrrr">Belmont Shore, CA</a></li>
-        <li><a href="/?lat=34.0442&amp;lon=-118.9393&amp;model=hrrr">Leo Carrillo, CA</a></li>
-        <li><a href="/?lat=34.2783&amp;lon=-119.2932&amp;model=hrrr">Ventura, CA</a></li>
-        <li><a href="/?lat=34.4050&amp;lon=-119.6940&amp;model=hrrr">Santa Barbara, CA</a></li>
+        <li><a href="/?lat=32.5839&amp;lon=-117.1131&amp;model=rrfs">Imperial Beach, CA</a></li>
+        <li><a href="/?lat=32.6859&amp;lon=-117.1831&amp;model=rrfs">Coronado, CA</a></li>
+        <li><a href="/?lat=32.7726&amp;lon=-117.2303&amp;model=rrfs">Fiesta Island, Mission Bay, CA</a></li>
+        <li><a href="/?lat=33.7572&amp;lon=-118.1370&amp;model=rrfs">Belmont Shore, CA</a></li>
+        <li><a href="/?lat=34.0442&amp;lon=-118.9393&amp;model=rrfs">Leo Carrillo, CA</a></li>
+        <li><a href="/?lat=34.2783&amp;lon=-119.2932&amp;model=rrfs">Ventura, CA</a></li>
+        <li><a href="/?lat=34.4050&amp;lon=-119.6940&amp;model=rrfs">Santa Barbara, CA</a></li>
       </ul>
 
       <h3>Central and Northern California</h3>
       <ul class="spot-list">
-        <li><a href="/?lat=35.1428&amp;lon=-120.6413&amp;model=hrrr">Pismo Beach, CA</a></li>
-        <li><a href="/?lat=35.3658&amp;lon=-120.8499&amp;model=hrrr">Morro Bay, CA</a></li>
-        <li><a href="/?lat=37.0900&amp;lon=-122.2770&amp;model=hrrr">Waddell Creek, CA</a></li>
-        <li><a href="/?lat=37.8040&amp;lon=-122.4650&amp;model=hrrr">Crissy Field, CA</a></li>
-        <li><a href="/?lat=37.8790&amp;lon=-122.3130&amp;model=hrrr">Berkeley, CA</a></li>
-        <li><a href="/?lat=37.7710&amp;lon=-122.2609&amp;model=hrrr">Alameda, CA</a></li>
-        <li><a href="/?lat=38.0370&amp;lon=-121.7860&amp;model=hrrr">Sherman Island, CA</a></li>
-        <li><a href="/?lat=38.3333&amp;lon=-123.0481&amp;model=hrrr">Bodega Bay, CA</a></li>
-        <li><a href="/?lat=38.2508&amp;lon=-122.9653&amp;model=hrrr">Dillon Beach, CA</a></li>
+        <li><a href="/?lat=35.1428&amp;lon=-120.6413&amp;model=rrfs">Pismo Beach, CA</a></li>
+        <li><a href="/?lat=35.3658&amp;lon=-120.8499&amp;model=rrfs">Morro Bay, CA</a></li>
+        <li><a href="/?lat=37.0900&amp;lon=-122.2770&amp;model=rrfs">Waddell Creek, CA</a></li>
+        <li><a href="/?lat=37.8040&amp;lon=-122.4650&amp;model=rrfs">Crissy Field, CA</a></li>
+        <li><a href="/?lat=37.8790&amp;lon=-122.3130&amp;model=rrfs">Berkeley, CA</a></li>
+        <li><a href="/?lat=37.7710&amp;lon=-122.2609&amp;model=rrfs">Alameda, CA</a></li>
+        <li><a href="/?lat=38.0370&amp;lon=-121.7860&amp;model=rrfs">Sherman Island, CA</a></li>
+        <li><a href="/?lat=38.3333&amp;lon=-123.0481&amp;model=rrfs">Bodega Bay, CA</a></li>
+        <li><a href="/?lat=38.2508&amp;lon=-122.9653&amp;model=rrfs">Dillon Beach, CA</a></li>
       </ul>
 
       <h3>Pacific Northwest</h3>
       <ul class="spot-list">
-        <li><a href="/?lat=45.7054&amp;lon=-121.5215&amp;model=hrrr">Hood River, OR</a></li>
-        <li><a href="/?lat=45.5946&amp;lon=-121.1787&amp;model=hrrr">The Dalles, OR</a></li>
-        <li><a href="/?lat=45.6949&amp;lon=-120.7359&amp;model=hrrr">Rufus, OR</a></li>
-        <li><a href="/?lat=45.7148&amp;lon=-121.4645&amp;model=hrrr">Bingen, WA</a></li>
-        <li><a href="/?lat=45.6957&amp;lon=-121.8845&amp;model=hrrr">Stevenson, WA</a></li>
-        <li><a href="/?lat=46.8901&amp;lon=-124.1041&amp;model=hrrr">Westport, WA</a></li>
-        <li><a href="/?lat=46.1879&amp;lon=-123.8313&amp;model=hrrr">Astoria, OR</a></li>
+        <li><a href="/?lat=45.7054&amp;lon=-121.5215&amp;model=rrfs">Hood River, OR</a></li>
+        <li><a href="/?lat=45.5946&amp;lon=-121.1787&amp;model=rrfs">The Dalles, OR</a></li>
+        <li><a href="/?lat=45.6949&amp;lon=-120.7359&amp;model=rrfs">Rufus, OR</a></li>
+        <li><a href="/?lat=45.7148&amp;lon=-121.4645&amp;model=rrfs">Bingen, WA</a></li>
+        <li><a href="/?lat=45.6957&amp;lon=-121.8845&amp;model=rrfs">Stevenson, WA</a></li>
+        <li><a href="/?lat=46.8901&amp;lon=-124.1041&amp;model=rrfs">Westport, WA</a></li>
+        <li><a href="/?lat=46.1879&amp;lon=-123.8313&amp;model=rrfs">Astoria, OR</a></li>
       </ul>
 
       <h3>Great Lakes</h3>
       <ul class="spot-list">
-        <li><a href="/?lat=41.9630&amp;lon=-87.6390&amp;model=hrrr">Montrose Beach, Chicago, IL</a></li>
-        <li><a href="/?lat=43.0170&amp;lon=-87.8850&amp;model=hrrr">Milwaukee, WI</a></li>
-        <li><a href="/?lat=43.7508&amp;lon=-87.7145&amp;model=hrrr">Sheboygan, WI</a></li>
-        <li><a href="/?lat=43.2342&amp;lon=-86.2484&amp;model=hrrr">Muskegon, MI</a></li>
-        <li><a href="/?lat=43.0536&amp;lon=-86.2464&amp;model=hrrr">Grand Haven, MI</a></li>
-        <li><a href="/?lat=44.7631&amp;lon=-85.6206&amp;model=hrrr">Traverse City, MI</a></li>
-        <li><a href="/?lat=41.4910&amp;lon=-81.7440&amp;model=hrrr">Cleveland, OH</a></li>
-        <li><a href="/?lat=42.7890&amp;lon=-78.8420&amp;model=hrrr">Buffalo, NY</a></li>
-        <li><a href="/?lat=46.7833&amp;lon=-92.1066&amp;model=hrrr">Duluth, MN</a></li>
+        <li><a href="/?lat=41.9630&amp;lon=-87.6390&amp;model=rrfs">Montrose Beach, Chicago, IL</a></li>
+        <li><a href="/?lat=43.0170&amp;lon=-87.8850&amp;model=rrfs">Milwaukee, WI</a></li>
+        <li><a href="/?lat=43.7508&amp;lon=-87.7145&amp;model=rrfs">Sheboygan, WI</a></li>
+        <li><a href="/?lat=43.2342&amp;lon=-86.2484&amp;model=rrfs">Muskegon, MI</a></li>
+        <li><a href="/?lat=43.0536&amp;lon=-86.2464&amp;model=rrfs">Grand Haven, MI</a></li>
+        <li><a href="/?lat=44.7631&amp;lon=-85.6206&amp;model=rrfs">Traverse City, MI</a></li>
+        <li><a href="/?lat=41.4910&amp;lon=-81.7440&amp;model=rrfs">Cleveland, OH</a></li>
+        <li><a href="/?lat=42.7890&amp;lon=-78.8420&amp;model=rrfs">Buffalo, NY</a></li>
+        <li><a href="/?lat=46.7833&amp;lon=-92.1066&amp;model=rrfs">Duluth, MN</a></li>
       </ul>
 
       <p class="region-note">
@@ -757,15 +761,17 @@
         <p>
           Every hour, all day. Each deterministic run goes out 84 hours: 15-minute steps for the first
           18 hours, hourly after that. The five-member REFS ensemble runs four times a day (00, 06, 12 and
-          18 UTC) to 60 hours. Bottom left, the line “Updated … | Next ~…” gives the last update and the
-          estimated next run.
+          18 UTC) to 60 hours. RapidWind’s timeline shows the first 18 hours of the run: 15-minute steps
+          for six hours, hourly after. Bottom left, the line “Updated … | Next ~…” gives the last update
+          and the estimated next run.
         </p>
       </details>
 
       <details>
         <summary><h3>What output interval does RRFS use?</h3></summary>
         <p>
-          15 minutes for the first 18 hours, hourly from hour 19 to hour 84. For wind sports the
+          15 minutes for the first 18 hours, hourly from hour 19 to hour 84. On the map the timeline stops
+          at hour 18: 15-minute steps for the first six hours, hourly after. For wind sports the
           15-minute part is the interesting one: it is where sea breeze, outflow and thermal breeze change
           fastest. The longer hourly part is for planning the next days, not for timing a gust front.
         </p>
@@ -774,10 +780,10 @@
       <details>
         <summary><h3>Does RRFS replace the HRRR and the NAM?</h3></summary>
         <p>
-          Yes. RRFS is the operational successor to the RAP, the HRRR and the NAM nests. The HRRR and NAM
-          feeds are being retired at the end of November 2026; Open-Meteo already carries RRFS as their
-          replacement. RapidWind's US layer still uses HRRR and will move to RRFS when the new pipeline is
-          live.
+          Yes. RRFS is the designated successor to the RAP, the HRRR and the NAM nests. NAM has left the
+          Open-Meteo feed, but HRRR has no end date: it runs alongside RRFS, and Open-Meteo ties a future
+          discontinuation to RRFSv2. RapidWind renders both US models side by side: pick HRRR or RRFS in
+          the model switch.
         </p>
       </details>
 
@@ -828,9 +834,9 @@
       <details>
         <summary><h3>What about Europe or the UK?</h3></summary>
         <p>
-          RRFS has no data there. RapidWind carries two European models instead: ICON-D2 RUC for Germany
-          and Central Europe, and AROME PI for France and its neighbors. Spots in the UK and Ireland fall
-          outside all three model areas.
+          RRFS has no data there. RapidWind carries European models instead, among them ICON-D2 RUC for
+          Germany and Central Europe and AROME PI for France and its neighbors. Spots in the UK and
+          Ireland fall outside these model areas.
         </p>
       </details>
     </section>
@@ -872,7 +878,7 @@
         </li>
       </ul>
       <p class="region-note">
-        Last updated: 21 November 2026. Model configurations change — where sources differ, NOAA
+        Last updated: 9 December 2026. Model configurations change — where sources differ, NOAA
         documentation takes precedence. RRFS product names and inventory were still marked preliminary in
         late 2026.
       </p>
@@ -881,12 +887,12 @@
     <section class="card" aria-labelledby="cta-end">
       <h2 id="cta-end">Ready to look at your spot?</h2>
       <p>
-        The map opens on the US with the current US model selected. Click anywhere in the CONUS area for a
-        point forecast, or pick one of the spots above. Background on the data pipeline is in the
+        The map opens on the US with RRFS selected. Click anywhere in the CONUS area for a point forecast,
+        or pick one of the spots above. Background on the data pipeline is in the
         <a href="./info">project documentation</a>.
       </p>
       <div class="cta-row">
-        <a class="cta cta--primary" href="/?model=hrrr">Open the US map (HRRR today)</a>
+        <a class="cta cta--primary" href="/?model=rrfs">Open the RRFS map</a>
       </div>
     </section>
   </main>

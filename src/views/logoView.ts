@@ -46,7 +46,7 @@ export function registerLogoView(map: LeafletMap): void {
 
               <div class="logo-view__region logo-view__region--usa" role="group" aria-label="United States models">
                 <button type="button" class="logo-view__toggle-btn" data-provider="${HRRR}" aria-pressed="false" title="HRRR CONUS, 3 km, 18 h">HRRR</button>
-                <button type="button" class="logo-view__toggle-btn" data-provider="${RRFS}" aria-pressed="false" title="RRFS CONUS, 3 km, 18 h">RRFS</button>
+                <button type="button" class="logo-view__toggle-btn" data-provider="${RRFS}" aria-pressed="false" title="RRFS CONUS, 3 km, 18 h on the map">RRFS</button>
                 <!-- Preview only: the NBM provider is not registered yet, so the button stays inert. -->
                 <button type="button" class="logo-view__toggle-btn logo-view__toggle-btn--wide" data-provider="nbm" aria-pressed="false" disabled title="US NBM, 2.5 km, 30 h (preview, not wired yet)">US NBM</button>
               </div>
