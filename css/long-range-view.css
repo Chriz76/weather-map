@@ -57,6 +57,9 @@
     font-size: 15px;
     font-weight: 700;
     letter-spacing: 0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .long-range-view__titles {
@@ -612,6 +615,16 @@
         padding: 6px 10px;
     }
 
+    /* Icon only: the label is what pushes the title onto a second line at phone width. */
+    .long-range-view .lr-share span {
+        display: none;
+    }
+
+    .long-range-view .lr-share svg {
+        width: 16px;
+        height: 16px;
+    }
+
     /* The chips need the full width; the resolution/horizon is already on the selected chip. */
     .long-range-view__run {
         display: none;
@@ -626,6 +639,21 @@
         gap: 10px;
         padding: 4px 10px 10px;
         justify-content: space-between;
+    }
+
+    /* Row labels (Wind/Gusts/Dir/Sky) cost 46 px of the scroll area and the cells are self-explaining
+       (numbers, gust band, direction arrow, weather icon). Collapsed, not removed, so AT keeps them. */
+    .long-range-view .lr-table .lr-row-label,
+    .long-range-view .lr-table .lr-corner {
+        position: static;
+        width: 0;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        font-size: 0;
+        line-height: 0;
+        overflow: hidden;
+        white-space: nowrap;
     }
 }
 
