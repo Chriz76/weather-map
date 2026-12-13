@@ -117,6 +117,16 @@ export async function initMapController(map: LeafletMap): Promise<void> {
 
   function handleMapContainerClick(e: Event) {
     const target = e.target as HTMLElement | null;
+
+    // Prototype entry point of the long-range screen; the screen itself is not wired up yet.
+    const outlookButton = target?.closest('.marker-popup__outlook-button') as HTMLElement | null;
+    if (outlookButton) {
+      e.preventDefault();
+      e.stopPropagation();
+      emit(window, EVENTS.uiLongRangeRequest);
+      return;
+    }
+
     const shareButton = target?.closest('.marker-popup__share-button') as HTMLElement | null;
     if (!shareButton) return;
 

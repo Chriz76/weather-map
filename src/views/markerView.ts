@@ -1,6 +1,8 @@
 import { logger } from '../utils/logger';
 import { SHARE_ICON_SVG } from './shareView';
 import * as windDirection from '../utils/wind/windDirection';
+import * as timeUtils from '../utils/time';
+import { weatherProviderModel } from '../models/weatherProviderModel';
 import type { ModelCell, WindData } from '../types';
 import * as L from 'leaflet';
 import type { Map as LeafletMap, Marker, LatLngExpression } from 'leaflet';
@@ -22,6 +24,14 @@ type MarkerState = {
 };
 
 let activeSpotMarker: CircleMarker | Marker | null = null;
+
+/**
+ * Icon of the long-range outlook entry in the popup.
+ *
+ * Prototype: the entry point only emits `ui:long-range-request`; the long-range screen itself is
+ * not part of the app yet (see `tools/long-range-forecast-mockup.html`).
+ */
+const OUTLOOK_ICON_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.5 12.5h13M2.5 10.5l3.5-4 3 2 5-6"/></svg>`;
 
 const state: MarkerState = { latLng: null, speed: null, gust: null, direction: null, cell: null };
 
@@ -63,6 +73,51 @@ function renderDirectionIcon(direction: number | null) {
   return `<strong class="marker-popup__direction" style="--dir-deg:${windDirection.rotationDeg(direction)}deg">➤</strong>`;
 }
 
+/** Milliseconds per hour, for the model window of the outlook title. */
+const MS_PER_HOUR = 60 * 60 * 1000;
+
+/**
+ * Horizon of the loaded model run in hours, e.g. `24` when the last published frame lies 24 h
+ * after the run hour.
+ *
+ * `null` while the index is still loading or when the run hour is unknown, so label and title can
+ * fall back to the plain wording.
+ * @returns The horizon relative to the run hour, or null.
+ */
+function mapHorizonHours(): number | null {
+  const timestamps = weatherProviderModel.availableTimestamps;
+  const runHour = weatherProviderModel.modelCurrentHour;
+  const lastTimestamp = timestamps[timestamps.length - 1];
+  if (!lastTimestamp || runHour === null) return null;
+
+  try {
+    const lastMs = timeUtils.parseModelTimestamp(lastTimestamp).getTime();
+    const runMs = timeUtils.parseModelTimestamp(runHour).getTime();
+    const hours = Math.round((lastMs - runMs) / MS_PER_HOUR);
+    return hours > 0 ? hours : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Visible label of the outlook button: where the map ends, e.g. `24h+` ("and beyond").
+ * @param hours Horizon of the map window, or null when unknown.
+ */
+function outlookLabel(hours: number | null): string {
+  return hours === null ? 'Outlook' : `${hours}h+`;
+}
+
+/**
+ * Tooltip of the outlook button: the same fact spelled out.
+ * @param hours Horizon of the map window, or null when unknown.
+ */
+function outlookTitle(hours: number | null): string {
+  return hours === null
+    ? 'Long-range outlook'
+    : `Long-range outlook \u2013 the map ends at +${hours} h`;
+}
+
 /**
  * Builds the popup markup from the current state.
  * @returns HTML of the popup.
@@ -72,6 +127,9 @@ function createPopupHtml(): string {
   const gustText = state.gust === null ? '?' : state.gust.toFixed(0);
   // Wind direction in degrees with a trailing degree symbol, e.g. "184°"
   const directionDegrees = state.direction === null ? '?' : `${Math.round(((state.direction % 360) + 360) % 360)}°`;
+  const horizonHours = mapHorizonHours();
+  const outlookText = outlookLabel(horizonHours);
+  const outlookTooltip = outlookTitle(horizonHours);
 
   return `
         <div class="marker-popup">
@@ -87,10 +145,17 @@ function createPopupHtml(): string {
                     </div>
                 </div>
             </div>
-            <button type="button" class="marker-popup__share-button" aria-label="Share current location">
-                ${SHARE_ICON_SVG}
-                <span>Share location</span>
-            </button>
+            <div class="marker-popup__actions">
+                <button type="button" class="marker-popup__share-button" aria-label="Share current location">
+                    ${SHARE_ICON_SVG}
+                    <span>Share</span>
+                </button>
+                <span class="marker-popup__separator" aria-hidden="true">|</span>
+                <button type="button" class="marker-popup__outlook-button" aria-label="Open the long-range outlook" title="${outlookTooltip}">
+                    ${OUTLOOK_ICON_SVG}
+                    <span>${outlookText}</span>
+                </button>
+            </div>
         </div>
     `;
 }

@@ -10,11 +10,13 @@ import { loadingSpinnerController } from './controllers/loadingSpinnerController
 import { initLifecycleController } from './controllers/lifecycleController';
 import { initMapController } from './controllers/mapController';
 import { initUiController } from './controllers/uiController';
+import { initLongRangeController } from './controllers/longRangeController';
 import { loadWeatherDataForLocationAction } from './controllers/actions';
 
 // Views
 import { registerTimelineView } from './views/timelineView';
 import { registerForecastView } from './views/forecastView';
+import { initLongRangeView } from './views/longRangeView';
 import { registerLegendView } from './views/legendView';
 import { registerLogoView } from './views/logoView';
 import { registerModelInfoView } from './views/modelInfoView';
@@ -95,6 +97,7 @@ windTileOverlayView.init(mapNN);
 registerLoadingView();
 registerNotificationView();
 registerToastView();
+initLongRangeView();
 
 registerGpsView(mapNN, () => {
     uiStateModel.setIsLocating(true);
@@ -113,6 +116,7 @@ specialDataView.init(mapNN);
 async function initApp() {
     await initMapController(mapNN);
     initUiController();
+    initLongRangeController();
 
     await initLifecycleController(mapNN);
 

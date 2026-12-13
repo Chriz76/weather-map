@@ -1,0 +1,646 @@
+/* Full-screen long-range point forecast (native <dialog> in the top layer). */
+
+.long-range-view {
+    width: min(100vw, 1180px);
+    max-width: 1180px;
+    height: 100%;
+    max-height: 100%;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    background: #eaf0f5;
+    color: #1f2933;
+    overflow: hidden;
+    font-family: inherit;
+}
+
+.long-range-view::backdrop {
+    background: rgba(15, 23, 42, 0.45);
+}
+
+.long-range-view__app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Never squeeze the sections: a short viewport must scroll, not hide the forecast. */
+.long-range-view__app > * {
+    flex-shrink: 0;
+}
+
+/* ---------- header ---------- */
+
+.long-range-view__header {
+    flex: 0 0 auto;
+    background: #ffffff;
+    border-bottom: 1px solid #d9e3ea;
+    padding: 8px 12px 9px;
+}
+
+.long-range-view__header-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.long-range-view__header-row + .long-range-view__header-row {
+    margin-top: 8px;
+    flex-wrap: wrap;
+    row-gap: 4px;
+}
+
+.long-range-view__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+.long-range-view__titles {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.long-range-view__coords {
+    margin: 1px 0 0;
+    font-size: 12px;
+    color: #5b6b78;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.long-range-view__chips {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.long-range-view__run {
+    margin-left: auto;
+    flex: 0 0 auto;
+    font-size: 11px;
+    color: #8a97a3;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.lr-share {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--weather-map-accent-blue);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.lr-share svg {
+    width: 14px;
+    height: 14px;
+}
+
+.lr-share:hover {
+    text-decoration: underline;
+}
+
+/* ---------- shared controls ---------- */
+
+.long-range-view .lr-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 8px;
+    border: 1px solid #c3d2dc;
+    background: #ffffff;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: inherit;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+/* Icons are flex items, so they align with the label instead of the font baseline. */
+.long-range-view .lr-btn__icon {
+    display: block;
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+}
+
+.long-range-view .lr-btn:hover {
+    border-color: var(--weather-map-accent-blue);
+    color: var(--weather-map-accent-blue);
+}
+
+.long-range-view .lr-btn--primary {
+    background: var(--weather-map-accent-blue);
+    border-color: var(--weather-map-accent-blue);
+    color: #ffffff;
+    padding: 8px 18px;
+}
+
+.long-range-view .lr-btn--primary:hover {
+    background: #00658c;
+    border-color: #00658c;
+    color: #ffffff;
+}
+
+.long-range-view .lr-btn--close {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 14px;
+    line-height: 1;
+}
+
+.long-range-view .lr-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #8a97a3;
+}
+
+.lr-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    flex: 0 0 auto;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid #c3d2dc;
+    background: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    color: inherit;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.lr-chip small {
+    font-size: 9px;
+    font-weight: 600;
+    color: #8a97a3;
+}
+
+.lr-chip:hover {
+    border-color: var(--weather-map-accent-blue);
+}
+
+.lr-chip[aria-pressed="true"] {
+    background: var(--weather-map-accent-blue);
+    border-color: var(--weather-map-accent-blue);
+    color: #ffffff;
+}
+
+.lr-chip[aria-pressed="true"] small {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+/* ---------- cards ---------- */
+
+.lr-card {
+    background: #ffffff;
+    border: 1px solid #d9e3ea;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 40, 60, 0.06);
+    margin: 10px 14px 0;
+}
+
+.lr-card--table {
+    margin-bottom: 10px;
+    overflow: hidden;
+}
+
+.lr-status {
+    padding: 22px 16px;
+    font-size: 13px;
+    color: #5b6b78;
+}
+
+.lr-status__retry {
+    border: 0;
+    background: transparent;
+    color: var(--weather-map-accent-blue);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+/* Only the ready state shows chart and table; every other state shows the status block. */
+.long-range-view[data-status="ready"] .lr-status {
+    display: none;
+}
+
+.long-range-view:not([data-status="ready"]) .lr-chart-head,
+.long-range-view:not([data-status="ready"]) .lr-chart-wrap,
+.long-range-view:not([data-status="ready"]) .lr-days,
+.long-range-view:not([data-status="ready"]) .lr-card--table {
+    display: none;
+}
+
+.lr-chart-head {
+    display: flex;
+    align-items: center;
+    gap: 4px 16px;
+    flex-wrap: wrap;
+    padding: 8px 12px 4px;
+    font-size: 11px;
+    color: #5b6b78;
+}
+
+.lr-legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.lr-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.lr-legend i {
+    display: inline-block;
+    width: 16px;
+    height: 0;
+    border-top: 2px solid var(--weather-map-accent-blue);
+    border-radius: 2px;
+}
+
+.lr-legend i.is-gust {
+    border-top: 2px dashed #5b8fa8;
+}
+
+.lr-legend i.is-night {
+    height: 10px;
+    width: 12px;
+    border: none;
+    border-radius: 2px;
+    background: rgba(31, 41, 51, 0.08);
+}
+
+.lr-when {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 700;
+    color: #1f2933;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.lr-readout {
+    flex: 1 1 100%;
+    font-variant-numeric: tabular-nums;
+    color: #5b6b78;
+    font-weight: 500;
+    white-space: normal;
+}
+
+.lr-readout span {
+    color: #5b6b78;
+    font-weight: 500;
+}
+
+.lr-chart-wrap {
+    position: relative;
+    padding: 0 4px;
+}
+
+.lr-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: crosshair;
+}
+
+.lr-tooltip {
+    position: absolute;
+    top: 8px;
+    left: 0;
+    min-width: 128px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: rgba(23, 42, 56, 0.94);
+    color: #ffffff;
+    font-size: 11px;
+    line-height: 1.45;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-2px);
+    transition: opacity 0.08s ease;
+    white-space: nowrap;
+    z-index: 3;
+}
+
+.lr-tooltip.is-visible {
+    opacity: 1;
+}
+
+.lr-tooltip b {
+    font-variant-numeric: tabular-nums;
+}
+
+.lr-tooltip .wi {
+    color: #ffffff;
+}
+
+/* ---------- weekday axis ---------- */
+
+.lr-days {
+    position: relative;
+    height: 30px;
+    padding-top: 1px;
+    border-top: 1px solid #d9e3ea;
+}
+
+.lr-day {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    line-height: 1.15;
+    color: #5b6b78;
+    overflow: visible;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+
+.lr-day:hover {
+    background: rgba(var(--weather-map-accent-blue-rgb), 0.08);
+}
+
+.lr-day[aria-pressed="true"] {
+    background: rgba(var(--weather-map-accent-blue-rgb), 0.12);
+    color: var(--weather-map-accent-blue);
+}
+
+.lr-day__name {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+
+.lr-day__num {
+    display: block;
+    font-size: 9px;
+    color: #8a97a3;
+}
+
+.lr-day[aria-pressed="true"] .lr-day__num {
+    color: var(--weather-map-accent-blue);
+}
+
+/* ---------- table ---------- */
+
+.lr-table-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: #b9c6ce #eef3f6;
+}
+
+.lr-table-scroll::-webkit-scrollbar {
+    height: 8px;
+}
+
+.lr-table-scroll::-webkit-scrollbar-track {
+    background: #eef3f6;
+}
+
+.lr-table-scroll::-webkit-scrollbar-thumb {
+    background: #b9c6ce;
+    border-radius: 10px;
+}
+
+.lr-table {
+    border-collapse: collapse;
+    width: max-content;
+    font-variant-numeric: tabular-nums;
+}
+
+.lr-table th,
+.lr-table td {
+    padding: 0;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    border-right: 1px solid #e6eef3;
+}
+
+.lr-table thead th {
+    height: 19px;
+    min-width: 30px;
+    color: #5b6b78;
+    background: #f4f8fb;
+    border-bottom: 1px solid #d9e3ea;
+}
+
+.lr-table thead tr.lr-day-row th {
+    height: 20px;
+    font-size: 10px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: #5b6b78;
+    background: #eef4f8;
+    border-bottom: 1px solid #d9e3ea;
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: left;
+    padding-left: 8px;
+}
+
+.lr-table thead tr.lr-day-row th:hover {
+    color: var(--weather-map-accent-blue);
+}
+
+.lr-table tbody td {
+    height: 22px;
+    min-width: 30px;
+    color: #0c141b;
+}
+
+.lr-table .lr-row-label {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    min-width: 46px;
+    padding: 0 7px;
+    text-align: left;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #8a97a3;
+    background: #ffffff;
+    border-right: 1px solid #d9e3ea;
+}
+
+.lr-table .lr-corner {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    min-width: 46px;
+    background: #f4f8fb;
+    border-right: 1px solid #d9e3ea;
+}
+
+.lr-table td.is-day-start,
+.lr-table thead th.is-day-start {
+    border-left: 2px solid rgba(var(--weather-map-accent-blue-rgb), 0.35);
+}
+
+.lr-table td.is-hour-active,
+.lr-table thead th.is-hour-active {
+    box-shadow: inset 0 0 0 2px var(--weather-map-accent-blue);
+}
+
+.lr-dir {
+    display: inline-block;
+    line-height: 1;
+    transform: rotate(var(--dir-deg));
+    transform-origin: center;
+}
+
+.lr-sky {
+    font-size: 13px;
+    line-height: 1;
+    color: #1f2933;
+}
+
+.lr-table td.lr-cell--weather,
+.lr-table td.lr-cell--dir {
+    background: #f4f7f9;
+    border-right: 1px solid #dfe6eb;
+}
+
+/* ---------- footer ---------- */
+
+.long-range-view__footer {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 6px 14px 14px;
+}
+
+.lr-seg {
+    display: inline-flex;
+    border: 1px solid #c3d2dc;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.lr-seg button {
+    border: 0;
+    background: #ffffff;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #5b6b78;
+    cursor: pointer;
+}
+
+.lr-seg button + button {
+    border-left: 1px solid #d9e3ea;
+}
+
+.lr-seg button:hover {
+    color: var(--weather-map-accent-blue);
+}
+
+.lr-seg button[aria-pressed="true"] {
+    background: var(--weather-map-accent-blue);
+    color: #ffffff;
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 620px) {
+    /* Keep the title row on one line; only the chips may break into several rows. */
+    .long-range-view__header {
+        padding: 7px 10px 8px;
+    }
+
+    .long-range-view__header-row {
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    .long-range-view__header-row + .long-range-view__header-row {
+        flex-wrap: wrap;
+    }
+
+    .long-range-view__chips {
+        gap: 3px;
+    }
+
+    .lr-chip {
+        padding: 2px 6px;
+        font-size: 10px;
+        gap: 3px;
+    }
+
+    .lr-chip small {
+        font-size: 8px;
+    }
+
+    .long-range-view .lr-btn {
+        padding: 6px 10px;
+    }
+
+    /* The chips need the full width; the resolution/horizon is already on the selected chip. */
+    .long-range-view__run {
+        display: none;
+    }
+
+    /* Drop the decorative label so "Map" and the detail toggle share one line. */
+    .long-range-view__footer .lr-label {
+        display: none;
+    }
+
+    .long-range-view__footer {
+        gap: 10px;
+        padding: 4px 10px 10px;
+        justify-content: space-between;
+    }
+}
+
+@media (max-width: 560px) {
+    /* 16 labels over ~340 px: three-letter weekday only, the date moves into the tooltip. */
+    .lr-day__name {
+        font-size: 8px;
+        letter-spacing: 0;
+    }
+
+    .lr-day__num {
+        display: none;
+    }
+
+    .lr-day {
+        padding: 0;
+    }
+}

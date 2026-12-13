@@ -28,6 +28,7 @@ export const EVENTS = {
   modelAllStationsUpdated: 'model:all-stations-updated',
   modelVisibleStationsUpdated: 'model:visible-stations-updated',
   modelSpecialDataUpdated: 'model:special-data-updated',
+  modelLongRangeChanged: 'model:long-range-changed',
 
   // UI notifications.
   uiTimelineChange: 'ui:timeline-change',
@@ -35,6 +36,10 @@ export const EVENTS = {
   uiWindToggleClicked: 'ui:wind-toggle-clicked',
   uiLogoProviderClicked: 'ui:logo-provider-clicked',
   uiShareRequest: 'ui:share-request',
+  uiLongRangeRequest: 'ui:long-range-request',
+  uiLongRangeClose: 'ui:long-range-close',
+  uiLongRangeModelChange: 'ui:long-range-model-change',
+  uiLongRangeModeChange: 'ui:long-range-mode-change',
   uiNotificationRetry: 'ui:notification-retry',
   uiToastChanged: 'ui:toast-changed',
   uiLoadingChanged: 'ui:loading-changed',
@@ -61,6 +66,8 @@ type EventDetailMap = {
   [EVENTS.uiTimelineChange]: { index: number };
   [EVENTS.uiWindToggleClicked]: { show: boolean };
   [EVENTS.uiLogoProviderClicked]: { providerId: string };
+  [EVENTS.uiLongRangeModelChange]: { modelId: string };
+  [EVENTS.uiLongRangeModeChange]: { mode: 'compact' | 'full' };
   [EVENTS.appProviderSwitchRequest]: { providerId: string };
 };
 

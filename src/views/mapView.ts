@@ -58,7 +58,6 @@ export function initMap(options: MapViewOptions): { map: Leaflet.Map | null; win
     }).setView([options.view.lat, options.view.lng], options.view.zoom);
 
     mapInstance.attributionControl.setPrefix(false);
-
     // First visit: show the complete model area of the active provider.
     if (options.fitModelBounds) {
         mapInstance.invalidateSize();
@@ -121,7 +120,9 @@ export function initMap(options: MapViewOptions): { map: Leaflet.Map | null; win
         className: 'map-redesign',
         detectRetina: true,
         noWrap: true,
-        attribution: '&copy;<a href="https://www.openstreetmap.org/copyright">osm</a>|&copy;<a href="https://carto.com/attributions">carto</a>'
+        // "Info" is the first entry of the layer attribution so it uses exactly the same
+        // separators and spacing as the OSM/Carto credits (the prefix slot would add " | ").
+        attribution: '<a href="./info" class="map-info-link" title="Show documentation and project information">Info</a>|&copy;<a href="https://www.openstreetmap.org/copyright">osm</a>|&copy;<a href="https://carto.com/attributions">carto</a>'
     }).addTo(mapInstance);
 
     // Weather graphic overlay in the middle. Providers whose field is rendered from a tile

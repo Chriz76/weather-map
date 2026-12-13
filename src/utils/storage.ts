@@ -3,7 +3,8 @@ import { logger } from './logger';
 const KEYS = {
     MAP_STATE: 'ruc_map_state',
     WIND_MEASUREMENTS: 'ruc_wind_measurements',
-    ACTIVE_PROVIDER: 'ruc_active_provider'
+    ACTIVE_PROVIDER: 'ruc_active_provider',
+    LONG_RANGE_MODE: 'ruc_long_range_mode'
 } as const;
 
 function debounce<T extends (...args: unknown[]) => void>(func: T, delayMs = 250): (...args: Parameters<T>) => void {
@@ -46,6 +47,22 @@ export const storage = {
     },
     saveActiveProvider(providerId: string | null): void {
         core.set(KEYS.ACTIVE_PROVIDER, providerId === null ? '' : String(providerId));
+    },
+    /**
+     * Stores the table resolution of the long-range screen.
+     * @param mode `compact` (04-22 in 3-hour steps) or `full` (00-24 hourly).
+     */
+    saveLongRangeMode(mode: 'compact' | 'full'): void {
+        core.set(KEYS.LONG_RANGE_MODE, mode);
+    },
+    /**
+     * Reads the stored table resolution of the long-range screen.
+     * @param fallback Value for a first visit or unreadable storage.
+     * @returns The stored mode or the fallback.
+     */
+    getLongRangeMode(fallback: 'compact' | 'full' = 'compact'): 'compact' | 'full' {
+        const value = core.get(KEYS.LONG_RANGE_MODE, '', false);
+        return value === 'full' || value === 'compact' ? value : fallback;
     },
     getActiveProvider(fallback: string): string {
         const val = core.get(KEYS.ACTIVE_PROVIDER, '', false);
