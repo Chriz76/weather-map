@@ -134,13 +134,21 @@ let layout: ChartLayout | null = null;
 let markerLayer: SVGGElement | null = null;
 let resizeTimer: number | null = null;
 
+/**
+ * Which hour the next ready render selects:
+ * `map` follows the frame the map shows (screen opening), `keep` holds the hour the user picked
+ * before switching the model.
+ */
+type PendingSelection = 'map' | 'keep' | null;
+
 const state = {
   selectedIndex: 0,
   hoverIndex: null as number | null,
   days: [] as DayGroup[],
   visible: [] as number[],
-  /** Adopt the map's selected hour on the next ready render. */
-  pendingSelection: false,
+  /** Instant of the selected hour; survives a model switch, where indexes and steps change. */
+  selectedTime: null as number | null,
+  pendingSelection: null as PendingSelection,
   pendingScroll: false,
   scrollAfterRender: false
 };
@@ -339,11 +347,14 @@ function render(): void {
 
   const opening = !wasOpen;
   wasOpen = true;
-  if (opening || longRangeModel.selectedModelId !== renderedModelId) {
-    renderedModelId = longRangeModel.selectedModelId;
-    state.pendingSelection = true;
+  if (opening) {
+    state.pendingSelection = 'map';
+    state.pendingScroll = true;
+  } else if (longRangeModel.selectedModelId !== renderedModelId) {
+    state.pendingSelection = 'keep';
     state.pendingScroll = true;
   }
+  renderedModelId = longRangeModel.selectedModelId;
 
   if (longRangeModel.status === 'ready' && longRangeModel.series) {
     prepareData(longRangeModel.series);
@@ -419,16 +430,28 @@ function prepareData(items: ForecastItem[]): void {
   if (state.visible.length === 0) state.visible = items.map((_, index) => index);
 
   const clamped = clamp(Math.trunc(state.selectedIndex), 0, items.length - 1);
-  if (state.pendingSelection) {
-    state.pendingSelection = false;
-    // The screen opens on the frame the map shows. No snapping here: the exact hour wins even
+  const pending = state.pendingSelection;
+  if (pending !== null) {
+    state.pendingSelection = null;
+    // Opening follows the frame the map shows, a model switch keeps the selected hour and falls
+    // back to the nearest one the new model offers. No snapping here: the exact hour wins even
     // when the compact table does not show its column.
-    const target = mapTargetTime();
+    const target = pending === 'keep' && state.selectedTime !== null
+      ? state.selectedTime
+      : mapTargetTime();
     state.selectedIndex = target === null ? clamped : nearestIndexToTime(items, target);
+    syncSelectedTime(items);
     return;
   }
 
   state.selectedIndex = snapIndex(clamped);
+  syncSelectedTime(items);
+}
+
+/** Remembers the instant behind the selected index so it can be re-found in another model. */
+function syncSelectedTime(items: ForecastItem[]): void {
+  const item = items[state.selectedIndex];
+  state.selectedTime = item ? itemDate(item).getTime() : null;
 }
 
 function buildDays(items: ForecastItem[]): DayGroup[] {
@@ -960,6 +983,7 @@ function selectIndex(rawIndex: number, scroll: boolean): void {
   if (!items || items.length === 0 || !Number.isFinite(rawIndex)) return;
 
   state.selectedIndex = snapIndex(clamp(Math.trunc(rawIndex), 0, items.length - 1));
+  syncSelectedTime(items);
   renderChart();
   paintSelection();
   renderReadout();

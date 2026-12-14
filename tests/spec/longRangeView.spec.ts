@@ -22,10 +22,10 @@ function modelKey(seconds: number): string {
   );
 }
 
-function series(hours: number): ForecastItem[] {
+function series(hours: number, startOffsetHours = 0, stepHours = 1): ForecastItem[] {
   const items: ForecastItem[] = [];
   for (let index = 0; index < hours; index++) {
-    const time = START + index * 3600 * 1000;
+    const time = START + (startOffsetHours + index * stepHours) * 3600 * 1000;
     const date = new Date(time);
     items.push({
       hour: `${pad2(date.getUTCHours())}:00`,
@@ -68,5 +68,32 @@ describe('long-range view', () => {
     expect((dialog?.querySelectorAll('.lr-day').length ?? 0)).toBeGreaterThan(0);
     expect((dialog?.querySelectorAll('.lr-table tbody td[data-index]').length ?? 0)).toBeGreaterThan(0);
     expect(dialog?.querySelector('.lr-table')?.textContent).toContain('Wind');
+  });
+
+  it('keeps the selected hour across a model switch and falls back to the nearest one', async () => {
+    const { initLongRangeView } = await import('../../src/views/longRangeView');
+    initLongRangeView();
+
+    longRangeModel.setTableMode('full');
+    longRangeModel.open({ lat: 46.5, lng: 9.5 }, [...longRangeModels], 'icon');
+    longRangeModel.setSeries('icon', series(30));
+
+    const dialog = document.querySelector<HTMLElement>('dialog.long-range-view') as HTMLElement;
+    const cell = dialog.querySelector<HTMLElement>('.lr-table tbody td[data-index="5"]');
+    expect(cell).not.toBeNull();
+    cell?.click();
+    expect(dialog.querySelector<HTMLElement>('.is-hour-active')?.dataset['index']).toBe('5');
+
+    longRangeModel.selectModel('ecmwf');
+    // Three-hour steps, one hour offset: the hour at index 5 is gone, its neighbour at index 1 wins.
+    longRangeModel.setSeries('ecmwf', series(10, 1, 3));
+
+    expect(dialog.querySelector<HTMLElement>('.lr-table tbody .is-hour-active')?.dataset['index']).toBe('1');
+
+    // Switching back keeps the hour that is now selected (index 1 = START + 4 h).
+    longRangeModel.selectModel('icon');
+    longRangeModel.setSeries('icon', series(30));
+
+    expect(dialog.querySelector<HTMLElement>('.lr-table tbody .is-hour-active')?.dataset['index']).toBe('4');
   });
 });
